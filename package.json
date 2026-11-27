@@ -8,14 +8,16 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:motor": "vitest run src/motor src/datos/repaso.test.ts --reporter=verbose"
   },
   "dependencies": {
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router": "^7.18.7"
+    "react-router": "^7.18.7",
+    "ts-fsrs": "^6.0.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

@@ -78,6 +78,11 @@ export function leerRespaldo(texto: string): Respaldo {
       throw new ErrorRespaldo('El respaldo está dañado: hay un curso incompleto.')
     }
   }
+  for (const t of (tablas.tarjetas ?? []) as unknown[]) {
+    if (!esObjeto(t) || typeof t.id !== 'string' || typeof t.cursoId !== 'string' || !esObjeto(t.memoria) || typeof t.memoria.dueAt !== 'string') {
+      throw new ErrorRespaldo('El respaldo está dañado: hay una pregunta incompleta.')
+    }
+  }
   return datos as Respaldo
 }
 

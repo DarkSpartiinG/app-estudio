@@ -1,15 +1,25 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { Curso, DatoDispositivo } from './tipos.ts'
+import type { Ajuste, Curso, DatoDispositivo, Intento, Tarjeta } from './tipos.ts'
 
 // Base de datos del navegador (IndexedDB). Vive solo en este dispositivo.
 export const db = new Dexie('app-estudio') as Dexie & {
   cursos: EntityTable<Curso, 'id'>
+  tarjetas: EntityTable<Tarjeta, 'id'>
+  intentos: EntityTable<Intento, 'id'>
+  ajustes: EntityTable<Ajuste, 'clave'>
   dispositivo: EntityTable<DatoDispositivo, 'clave'>
 }
 
 db.version(1).stores({
   cursos: 'id, estado',
   dispositivo: 'clave',
+})
+
+// Hito 3: motor de repaso. Solo agrega tablas; no cambia los datos que ya había.
+db.version(2).stores({
+  tarjetas: 'id, cursoId, temaId',
+  intentos: 'id, tarjetaId, cursoId, dia',
+  ajustes: 'clave',
 })
 
 // Tablas que no entran en el respaldo porque describen solo a este dispositivo.

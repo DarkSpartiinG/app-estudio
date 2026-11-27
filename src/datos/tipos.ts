@@ -41,6 +41,65 @@ export type Curso = {
   terminado?: string // cuándo pasó a mantenimiento
 }
 
+// ---- Repaso (hito 3) ----
+
+// Cada pregunta, ejercicio o reto de explicación es una "tarjeta" con su propio registro de memoria.
+export type TipoActividad = 'pregunta' | 'explicacion' | 'ejercicio' | 'relacionar'
+
+// Las cuatro notas de cada intento.
+export type Nota = 'olvidado' | 'dificil' | 'bien' | 'facil'
+
+export const NOMBRES_NOTA: Record<Nota, string> = {
+  olvidado: 'Olvidado',
+  dificil: 'Me costó',
+  bien: 'Bien',
+  facil: 'Muy fácil',
+}
+
+// Registro de memoria de FSRS, con las fechas como texto ISO para que viaje bien en el respaldo.
+export type Memoria = {
+  stability: number
+  difficulty: number
+  state: number // 0 nueva, 1 aprendiendo, 2 en repaso, 3 reaprendiendo
+  scheduleStatus: string
+  dueAt: string // cuándo toca el próximo repaso
+  lastReviewAt: string | null
+  reps: number
+  lapses: number
+  scheduledDays: number
+  learningStep: number
+}
+
+export type Tarjeta = {
+  id: string
+  cursoId: string
+  temaId: string // los temas llegan en el hito 4
+  tipo: TipoActividad
+  memoria: Memoria
+  aplazadaHasta?: string // día de estudio: no entró en el tope y se movió sin tocar su memoria
+  creado: string
+}
+
+// Datos que se guardan por intento (SPEC.md).
+export type Intento = {
+  id: string
+  tarjetaId: string
+  cursoId: string
+  temaId: string
+  tipo: TipoActividad
+  fecha: string // fecha y hora ISO
+  dia: string // día de estudio (empieza a las 4 a. m.)
+  resultado: 'correcta' | 'incorrecta' | 'abierta'
+  nota: Nota
+  segundos?: number // tiempo de respuesta
+  corregida: boolean // si Miky corrigió la nota
+  memoriaAntes: Memoria
+  memoriaDespues: Memoria
+}
+
+// Ajustes generales que viajan en el respaldo.
+export type Ajuste = { clave: 'topeMinutos'; valor: number }
+
 // Datos propios de este dispositivo. No viajan en el respaldo.
 export type DatoDispositivo = {
   clave: 'ultimoRespaldo'

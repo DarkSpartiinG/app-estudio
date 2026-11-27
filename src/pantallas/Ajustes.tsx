@@ -16,7 +16,7 @@ import {
   resumirRespaldo,
   type Respaldo,
 } from '../datos/respaldo.ts'
-
+import AjusteTope from './AjusteTope.tsx'
 
 export default function Ajustes() {
   const totalCursos = useLiveQuery(() => db.cursos.count())
@@ -162,6 +162,9 @@ export default function Ajustes() {
             : 'El navegador todavía no garantiza guardar tus datos si le falta espacio. Instalar la app ayuda; igual, haz respaldos.'}
         </p>
       )}
+
+      <h2>Repaso diario</h2>
+      <AjusteTope />
 
       <h2>Más ajustes</h2>
       <div className="tarjeta vacia">

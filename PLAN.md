@@ -1,6 +1,6 @@
 # Plan de la versión 1: app personal de estudio
 
-Fecha: 27 de noviembre de 2026 · Estado: **hito 2 terminado en la laptop (guardado en git, sin publicar), esperando prueba y visto bueno de Miky**. App publicada (versión del hito 1) en https://darkspartiing.github.io/app-estudio/.
+Fecha: 27 de noviembre de 2026 · Estado: **hito 3 terminado en la laptop (guardado en git, sin publicar), esperando prueba y visto bueno de Miky**. App publicada (hito 2 aprobado, con sus arreglos) en https://darkspartiing.github.io/app-estudio/.
 
 ---
 
@@ -46,6 +46,29 @@ Fecha: 27 de noviembre de 2026 · Estado: **hito 2 terminado en la laptop (guard
 - La fecha del último respaldo ahora usa la hora de Lima. Antes, un respaldo hecho después de las 7 p. m. aparecía con la fecha del día siguiente.
 
 **Hito 2 aprobado (27 de noviembre de 2026):** respaldo, importación y Compartir funcionan en el celular. Arreglos pequeños posteriores: el nombre del respaldo lleva la hora y los minutos (`respaldo-estudio-2026-11-27-0921.txt`); la sección del formulario se llama "Fechas de examen"; cada examen es un bloque (nombre y ✕ arriba, fecha abajo a todo el ancho), para que la fecha no corte el año ni se monte sobre otra fila.
+
+### Decisiones del hito 3: motor de repaso (27 de noviembre de 2026; Miky aceptó todas las recomendaciones)
+
+Todas las reglas están juntas en `src/motor/reglas.ts`.
+
+1. **Atraso:** 3 días completos sin estudiar (responde la pregunta 5 de la sección 3).
+2. **Plan reducido:** el día que vuelves, solo los repasos más débiles, hasta la mitad del tope. El resto se reparte en los 5 días siguientes, y la memoria no recibe ningún castigo extra.
+3. **Tope diario en minutos:** 20 por defecto, se cambia en Ajustes (de 5 a 180). Estimación por repaso: pregunta 1 min, explicación 3, ejercicio 5, relacionar 3.
+4. **Prioridad:** primero lo que menos recuerdas hoy; si empatan, el curso con examen más cercano. Lo que no entra se mueve a los días siguientes sin pasar del tope de cada día, y su memoria no cambia.
+5. **Cerca del examen:** desde 14 días antes la meta sube poco a poco del 90% al 95% (responde la pregunta 7 de la sección 3). Si un repaso cayera el día del examen o después, se adelanta a 1–3 días antes.
+6. **Mantenimiento:** meta del 80% y al menos 30 días entre repasos.
+7. **Máximo entre repasos:** 6 meses (182 días).
+8. **Calificación:** correcta = "bien", incorrecta = "olvidado". Tras acertar se puede afinar con "me costó" o "muy fácil".
+9. **Fallo en la sesión:** la pregunta vuelve una vez al final de esa sesión (solo como práctica, sin cambiar su memoria) y después al día siguiente.
+10. **El día de estudio empieza a las 4 a. m.**
+11. **Fechas un poco al azar** en los repasos lejanos, siempre iguales para la misma pregunta.
+12. **Avance:** promedio de cuánto recuerdas hoy cada pregunta; las que nunca repasaste cuentan como 0. Los estados son: nuevo, en repaso, dominado (todo repasado, por encima de la meta y con todos los próximos repasos a 3 semanas o más) y se enfría (algo ya debía repasarse y no se hizo). Responde la pregunta 10 de la sección 3.
+
+**Decisiones técnicas del hito 3:**
+- Se usa `ts-fsrs` 6.0.1 (licencia MIT) con el modelo **FSRS-6** y sus parámetros estándar. No se usa el FSRS-7, que es el modelo nuevo por defecto de la librería: el FSRS-6 programa por días completos, como se decidió en la regla 9, y lleva años probado. Como cada intento guarda la memoria de antes y de después, se podrá cambiar de modelo más adelante.
+- `ts-fsrs` 6 pide Node.js 24: la publicación en GitHub ahora construye con Node.js 24.
+- Solo se puede corregir la última nota de cada pregunta. Al corregirla, se rehace la memoria desde antes de ese intento.
+- Al borrar un curso activo se borran también sus preguntas e intentos.
 
 **Segunda corrección: Compartir daba NotAllowedError en Android (27 de noviembre de 2026).** Causa confirmada en el código de Chrome (ShareServiceImpl.java en Android y share_service_impl.cc en la laptop): Chrome solo deja compartir algunos tipos de archivo y .json no está entre ellos. Además, `canShare()` no revisa el tipo: dice "sí" a un .json y después la ventana de compartir lo rechaza con NotAllowedError ("Permission denied"). La app confiaba en esa respuesta y mandaba el .json. Ahora siempre comparte el respaldo como **.txt con tipo text/plain**, que está permitido. Por dentro es el mismo respaldo, y la app lo importa igual.
 
@@ -127,8 +150,8 @@ Después de cada uno te explico cómo probarlo y espero tu visto bueno.
 |---|---|---|
 | 0 | Preparación: instalar Node, crear el proyecto, tema oscuro y las 7 pantallas vacías con su menú | Abrir la app en tu laptop y moverte entre pantallas |
 | 1 | Publicarla e instalarla en el celular (según lo que respondas en la pregunta 1) | Instalarla en tu Android y abrirla sin internet |
-| 2 | Cursos y ajustes: crear y editar cursos, modo mantenimiento, exportar e importar respaldo. **Hecho** (falta el visto bueno): Dexie 4.4.7 y Vitest 5.1.2, con 18 pruebas en verde | Crear un curso, exportarlo y recuperarlo |
-| 3 | Motor de repaso con sus pruebas automáticas: tema nuevo, repaso bien y mal respondido, atraso de varios días, tope diario, mantenimiento y meta por curso | Ver las pruebas pasar en verde |
+| 2 | Cursos y ajustes: crear y editar cursos, modo mantenimiento, exportar e importar respaldo. **Aprobado** | Crear un curso, exportarlo y recuperarlo |
+| 3 | Motor de repaso con sus pruebas automáticas: tema nuevo, repaso bien y mal respondido, atraso de varios días, tope diario, mantenimiento y meta por curso. **Hecho** (falta el visto bueno): 78 pruebas en verde y el tope diario en Ajustes | Ver las pruebas pasar en verde |
 | 4 | Fuentes y temario: subir PDF e imágenes; sacar el texto de los PDF en el dispositivo y dividirlo por capítulos (usando el índice del PDF si lo tiene, o los títulos); fotos guardadas sin procesar; temario manual (renombrar, ordenar, unir, dividir, borrar); enfoque por tema; ruta de nodos | Subir un libro grande, ver sus capítulos separados y armar el temario a mano |
 | 4.5 | Verificación (sin código): límites oficiales actuales de Gemini y Groq, estimación de consultas con tus fuentes reales, y recomendación de si alcanza la capa gratis | Leer el informe y decidir el proveedor |
 | 5 | Capa de IA: tu clave en Ajustes, aviso de privacidad, temario propuesto por la IA, generar y guardar preguntas; se envía solo el fragmento necesario; fotos procesadas solo cuando lo pides; contador de consultas gratis restantes; lo generado se guarda y no se repite; avisos de límite de uso | La IA propone tu temario y crea preguntas sin gastar de más |
