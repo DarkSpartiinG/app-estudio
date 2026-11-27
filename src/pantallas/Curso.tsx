@@ -6,6 +6,9 @@ import { borrarCurso, reactivarCurso, terminarCurso } from '../datos/cursos.ts'
 import { diasEntre, examenesTerminados, fechaLegible, hoyISO, textoDias } from '../datos/fechas.ts'
 import { NOMBRES_DIFICULTAD, TIPOS_ESTUDIO, type Curso as TCurso } from '../datos/tipos.ts'
 import { CursoNoEncontrado } from './FormularioCurso.tsx'
+import TemarioCurso from './TemarioCurso.tsx'
+import { useAhora, useMedidor } from './useMedidor.ts'
+import { avance } from '../motor/avance.ts'
 
 export default function Curso() {
   const { id } = useParams()
@@ -18,6 +21,10 @@ export default function Curso() {
 function DetalleCurso({ curso }: { curso: TCurso }) {
   const hoy = hoyISO()
   const activo = curso.estado === 'activo'
+  const recuerdoDe = useMedidor()
+  const ahora = useAhora()
+  const tarjetas = useLiveQuery(() => db.tarjetas.where('cursoId').equals(curso.id).toArray(), [curso.id])
+  const preparacion = recuerdoDe && tarjetas ? avance(tarjetas, curso, ahora, recuerdoDe).porcentaje : null
   const tipos = TIPOS_ESTUDIO.filter((t) => curso.tipos.includes(t.valor)).map((t) => t.nombre).join(', ')
 
   return (
@@ -43,7 +50,7 @@ function DetalleCurso({ curso }: { curso: TCurso }) {
         <Dato nombre="Dificultad" valor={`${curso.dificultad} · ${NOMBRES_DIFICULTAD[curso.dificultad]}`} />
         <Dato nombre="Horas por semana" valor={String(curso.horasSemana).replace('.', ',')} />
         <Dato nombre="Meta de recuerdo" valor={`${Math.round(curso.metaRecuerdo * 100)}%`} />
-        <Dato nombre="Preparación" valor="— (llega con el motor de repaso)" />
+        <Dato nombre="Preparación (lo que recuerdas hoy)" valor={preparacion === null ? '—' : `${preparacion}%`} />
       </div>
 
       <h2>Fechas de examen</h2>
@@ -66,8 +73,11 @@ function DetalleCurso({ curso }: { curso: TCurso }) {
         )}
       </div>
 
-      <h2>Temario y fuentes</h2>
-      <div className="tarjeta vacia">Aquí subirás tus PDF y fotos, y armarás el temario (hito 4).</div>
+      <h2>Temario</h2>
+      <TemarioCurso curso={curso} />
+
+      <h2>Fuentes</h2>
+      <div className="tarjeta vacia">Aquí subirás tus PDF y fotos (hito 4b).</div>
 
       <Link to={`/cursos/${curso.id}/editar`} className="boton-principal">Editar curso</Link>
 

@@ -7,9 +7,28 @@ import { TOPE_MINUTOS_MAXIMO, TOPE_MINUTOS_MINIMO, TOPE_MINUTOS_POR_DEFECTO } fr
 
 // Guarda y lee lo que usa el motor de repaso. La lógica en sí está en src/motor.
 
-export async function crearTarjeta(datos: { cursoId: string; temaId: string; tipo: TipoActividad }, ahora = new Date()): Promise<string> {
+export type DatosTarjeta = {
+  cursoId: string
+  temaId: string
+  tipo: TipoActividad
+  pregunta?: string
+  respuesta?: string
+  origen?: Tarjeta['origen']
+}
+
+export async function crearTarjeta(datos: DatosTarjeta, ahora = new Date()): Promise<string> {
   const id = nuevoId()
-  await db.tarjetas.add({ ...datos, id, memoria: memoriaNueva(ahora), creado: ahora.toISOString() })
+  await db.tarjetas.add({
+    id,
+    cursoId: datos.cursoId,
+    temaId: datos.temaId,
+    tipo: datos.tipo,
+    pregunta: datos.pregunta ?? '',
+    respuesta: datos.respuesta ?? '',
+    origen: datos.origen ?? 'manual',
+    memoria: memoriaNueva(ahora),
+    creado: ahora.toISOString(),
+  })
   return id
 }
 

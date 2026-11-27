@@ -3,10 +3,18 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../datos/db.ts'
 import { diasEntre, hoyISO, ordenarPorExamen, proximoExamen, textoDias } from '../datos/fechas.ts'
 import type { Curso } from '../datos/tipos.ts'
+import { avance } from '../motor/avance.ts'
+import { useAhora, useMedidor } from './useMedidor.ts'
 
 export default function Cursos() {
   const cursos = useLiveQuery(() => db.cursos.toArray())
-  if (!cursos) return null
+  const tarjetas = useLiveQuery(() => db.tarjetas.toArray())
+  const recuerdoDe = useMedidor()
+  const ahora = useAhora()
+  if (!cursos || !tarjetas) return null
+
+  const preparacion = (c: Curso) =>
+    recuerdoDe ? avance(tarjetas.filter((t) => t.cursoId === c.id), c, ahora, recuerdoDe).porcentaje : null
 
   const hoy = hoyISO()
   const activos = ordenarPorExamen(cursos.filter((c) => c.estado === 'activo'), hoy)
@@ -24,21 +32,21 @@ export default function Cursos() {
       {activos.length === 0 ? (
         <div className="tarjeta vacia">Todavía no tienes cursos activos. Crea el primero con el botón de arriba.</div>
       ) : (
-        activos.map((c) => <TarjetaCurso key={c.id} curso={c} hoy={hoy} />)
+        activos.map((c) => <TarjetaCurso key={c.id} curso={c} hoy={hoy} preparacion={preparacion(c)} />)
       )}
 
       {enMantenimiento.length > 0 && (
         <>
           <h2>En mantenimiento</h2>
           <p className="tenue">Cursos terminados. Seguirán en el repaso, con intervalos largos.</p>
-          {enMantenimiento.map((c) => <TarjetaCurso key={c.id} curso={c} hoy={hoy} />)}
+          {enMantenimiento.map((c) => <TarjetaCurso key={c.id} curso={c} hoy={hoy} preparacion={preparacion(c)} />)}
         </>
       )}
     </section>
   )
 }
 
-function TarjetaCurso({ curso, hoy }: { curso: Curso; hoy: string }) {
+function TarjetaCurso({ curso, hoy, preparacion }: { curso: Curso; hoy: string; preparacion: number | null }) {
   const examen = proximoExamen(curso, hoy)
   const dias = examen ? diasEntre(hoy, examen.fecha) : undefined
   return (
@@ -48,7 +56,7 @@ function TarjetaCurso({ curso, hoy }: { curso: Curso; hoy: string }) {
         {curso.ciclo && <span className="etiqueta">{curso.ciclo}</span>}
       </div>
       <div className="tarjeta-curso-datos tenue">
-        <span>Preparación: —</span>
+        <span>Preparación: {preparacion === null ? '—' : `${preparacion}%`}</span>
         {curso.estado === 'activo' && (
           <span className={dias !== undefined && dias <= 7 ? 'urgente' : undefined}>
             {examen && dias !== undefined ? `${examen.nombre} ${textoDias(dias)}` : 'Sin examen próximo'}

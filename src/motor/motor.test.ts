@@ -29,7 +29,7 @@ function curso(cambios: Partial<Curso> = {}): Curso {
 }
 
 function tarjeta(id: string, memoria: Memoria, cambios: Partial<Tarjeta> = {}): Tarjeta {
-  return { id, cursoId: 'calculo', temaId: 'tema-1', tipo: 'pregunta', memoria, creado: '', ...cambios }
+  return { id, cursoId: 'calculo', temaId: 'tema-1', tipo: 'pregunta', pregunta: '', respuesta: '', origen: 'manual', memoria, creado: '', ...cambios }
 }
 
 // Repasa una tarjeta varias veces, cada vez el día que le toca (a las 10 a. m.).

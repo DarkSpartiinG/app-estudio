@@ -152,6 +152,68 @@ input[type='date'] {
 .sugerencia { border-color: #5b6aa8; display: flex; flex-direction: column; gap: 10px; }
 .peligro { border-color: #c94a4a; display: flex; flex-direction: column; gap: 12px; }
 
+/* Campos de texto largo y listas desplegables (hito 4a). */
+textarea, select {
+  font: inherit;
+  color: var(--texto);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  padding: 12px;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+}
+textarea { resize: vertical; line-height: 1.45; }
+textarea:focus, select:focus { outline: 2px solid var(--acento); outline-offset: 1px; }
+.centrado { display: block; text-align: center; }
+.boton-corto { width: auto; white-space: nowrap; }
+.fila-agregar { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; }
+.fila-agregar input { flex: 1 1 180px; }
+.titulo-con-accion { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.titulo-con-accion h1 { margin: 0; overflow-wrap: anywhere; }
+
+/* Temario */
+.fila-tema { display: flex; align-items: center; gap: 8px; padding: 12px; }
+.fila-tema-enlace { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fila-tema-enlace strong { overflow-wrap: anywhere; }
+.fila-tema-mover { display: flex; gap: 6px; }
+.estado { font-weight: 600; }
+.estado-nuevo { color: var(--tenue); }
+.estado-en-repaso { color: var(--acento); }
+.estado-dominado { color: #7ee2a8; }
+.estado-se-enfria { color: #ffb86b; }
+.fila-pregunta { display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.fila-pregunta-meta { font-size: 0.85rem; white-space: normal; }
+.fila-check { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; overflow-wrap: anywhere; }
+.fila-check input { width: 22px; height: 22px; min-height: 0; flex: none; margin-top: 2px; accent-color: var(--acento); }
+
+/* Sesión */
+.cabecera-sesion { display: flex; justify-content: space-between; align-items: center; }
+.tarjeta-pregunta { display: flex; flex-direction: column; gap: 8px; }
+.tarjeta-pregunta hr { border: none; border-top: 1px solid var(--borde); width: 100%; margin: 4px 0; }
+.texto-pregunta { font-size: 1.15rem; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.texto-respuesta { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.etiqueta-practica { align-self: flex-start; font-size: 0.8rem; color: #ffb86b; border: 1px solid #ffb86b; border-radius: 999px; padding: 2px 10px; }
+.botones-nota { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.boton-nota {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 14px 8px;
+  min-height: 64px;
+  border-radius: var(--radio);
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+  color: var(--texto);
+}
+.boton-nota small { color: var(--tenue); }
+.nota-olvidado { border-color: #c94a4a; }
+.nota-dificil { border-color: #ffb86b; }
+.nota-bien { border-color: var(--acento); }
+.nota-facil { border-color: #7ee2a8; }
+
 /* Aviso flotante (versión nueva, lista sin internet). */
 .aviso {
   position: fixed;

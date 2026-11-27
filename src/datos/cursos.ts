@@ -25,12 +25,13 @@ export async function reactivarCurso(id: string): Promise<void> {
 }
 
 // Solo se borran cursos activos (por ejemplo, creados por error).
-// Se borran también sus tarjetas y sus intentos. Cuando existan temas y fuentes, también.
+// Se borran también sus temas, tarjetas e intentos. Cuando existan fuentes, también.
 export async function borrarCurso(id: string): Promise<void> {
   const curso = await db.cursos.get(id)
   if (!curso) return
   if (curso.estado === 'mantenimiento') throw new Error('Los cursos en mantenimiento no se borran.')
-  await db.transaction('rw', db.cursos, db.tarjetas, db.intentos, async () => {
+  await db.transaction('rw', [db.cursos, db.temas, db.tarjetas, db.intentos], async () => {
+    await db.temas.where('cursoId').equals(id).delete()
     await db.tarjetas.where('cursoId').equals(id).delete()
     await db.intentos.where('cursoId').equals(id).delete()
     await db.cursos.delete(id)

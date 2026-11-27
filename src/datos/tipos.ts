@@ -41,10 +41,37 @@ export type Curso = {
   terminado?: string // cuándo pasó a mantenimiento
 }
 
+// ---- Temario (hito 4a) ----
+
+export type Enfoque = 'entender' | 'practicar' | 'memorizar' | 'examen'
+
+export const ENFOQUES: { valor: Enfoque; nombre: string }[] = [
+  { valor: 'entender', nombre: 'Entender el concepto' },
+  { valor: 'practicar', nombre: 'Practicar ejercicios' },
+  { valor: 'memorizar', nombre: 'Memorizar fórmulas o definiciones' },
+  { valor: 'examen', nombre: 'Preparar examen' },
+]
+
+export type Tema = {
+  id: string
+  cursoId: string
+  nombre: string
+  orden: number // 0, 1, 2... dentro del curso
+  enfoque: Enfoque
+  creado: string
+}
+
 // ---- Repaso (hito 3) ----
 
 // Cada pregunta, ejercicio o reto de explicación es una "tarjeta" con su propio registro de memoria.
 export type TipoActividad = 'pregunta' | 'explicacion' | 'ejercicio' | 'relacionar'
+
+export const NOMBRES_TIPO_ACTIVIDAD: Record<TipoActividad, string> = {
+  pregunta: 'Pregunta',
+  explicacion: 'Explicar con tus palabras',
+  ejercicio: 'Ejercicio',
+  relacionar: 'Relacionar con otro tema',
+}
 
 // Las cuatro notas de cada intento.
 export type Nota = 'olvidado' | 'dificil' | 'bien' | 'facil'
@@ -73,8 +100,11 @@ export type Memoria = {
 export type Tarjeta = {
   id: string
   cursoId: string
-  temaId: string // los temas llegan en el hito 4
+  temaId: string
   tipo: TipoActividad
+  pregunta: string // lo que se muestra primero
+  respuesta: string // lo que se muestra al tocar "Mostrar respuesta"
+  origen: 'manual' | 'ia'
   memoria: Memoria
   aplazadaHasta?: string // día de estudio: no entró en el tope y se movió sin tocar su memoria
   creado: string

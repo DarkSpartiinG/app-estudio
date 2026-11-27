@@ -1,9 +1,10 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { Ajuste, Curso, DatoDispositivo, Intento, Tarjeta } from './tipos.ts'
+import type { Ajuste, Curso, DatoDispositivo, Intento, Tarjeta, Tema } from './tipos.ts'
 
 // Base de datos del navegador (IndexedDB). Vive solo en este dispositivo.
 export const db = new Dexie('app-estudio') as Dexie & {
   cursos: EntityTable<Curso, 'id'>
+  temas: EntityTable<Tema, 'id'>
   tarjetas: EntityTable<Tarjeta, 'id'>
   intentos: EntityTable<Intento, 'id'>
   ajustes: EntityTable<Ajuste, 'clave'>
@@ -20,6 +21,11 @@ db.version(2).stores({
   tarjetas: 'id, cursoId, temaId',
   intentos: 'id, tarjetaId, cursoId, dia',
   ajustes: 'clave',
+})
+
+// Hito 4a: temario manual.
+db.version(3).stores({
+  temas: 'id, cursoId',
 })
 
 // Tablas que no entran en el respaldo porque describen solo a este dispositivo.

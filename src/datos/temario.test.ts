@@ -1,0 +1,164 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { db } from './db.ts'
+import { borrarCurso, crearCurso, type DatosCurso } from './cursos.ts'
+import { registrarRespuesta } from './repaso.ts'
+import { crearRespaldo, leerRespaldo, restaurarRespaldo } from './respaldo.ts'
+import {
+  borrarPregunta,
+  borrarTema,
+  cambiarEnfoque,
+  crearPregunta,
+  crearTema,
+  dividirTema,
+  editarPregunta,
+  moverTema,
+  renombrarTema,
+  temasDelCurso,
+  unirTemas,
+} from './temario.ts'
+
+const base: DatosCurso = { nombre: 'Física I', ciclo: '', tipos: ['teoria'], dificultad: 3, horasSemana: 4, metaRecuerdo: 0.9, examenes: [] }
+const nombres = async (cursoId: string) => (await temasDelCurso(cursoId)).map((t) => `${t.orden}:${t.nombre}`)
+const p = (texto: string) => ({ tipo: 'pregunta' as const, pregunta: texto, respuesta: `R de ${texto}` })
+
+let curso: string
+beforeEach(async () => {
+  await Promise.all(db.tables.map((t) => t.clear()))
+  curso = await crearCurso(base)
+})
+
+describe('temario manual', () => {
+  it('crea temas en orden, los renombra y cambia su enfoque', async () => {
+    const a = await crearTema(curso, '  Cinemática ')
+    await crearTema(curso, 'Dinámica')
+    expect(await nombres(curso)).toEqual(['0:Cinemática', '1:Dinámica'])
+    await renombrarTema(a, 'Cinemática 1D')
+    await cambiarEnfoque(a, 'practicar')
+    const t = await db.temas.get(a)
+    expect(t).toMatchObject({ nombre: 'Cinemática 1D', enfoque: 'practicar' })
+    expect((await temasDelCurso(curso))[1].enfoque).toBe('entender') // por defecto
+  })
+
+  it('no acepta nombres vacíos', async () => {
+    await expect(crearTema(curso, '   ')).rejects.toThrow(/nombre/)
+  })
+
+  it('sube y baja temas, sin salirse de la lista', async () => {
+    const a = await crearTema(curso, 'A')
+    await crearTema(curso, 'B')
+    const c = await crearTema(curso, 'C')
+    await moverTema(c, -1)
+    expect(await nombres(curso)).toEqual(['0:A', '1:C', '2:B'])
+    await moverTema(a, -1) // ya es el primero
+    await moverTema(a, 1)
+    expect(await nombres(curso)).toEqual(['0:C', '1:A', '2:B'])
+  })
+
+  it('unir pasa las preguntas con su memoria e historial al otro tema', async () => {
+    const a = await crearTema(curso, 'A')
+    const b = await crearTema(curso, 'B')
+    await crearTema(curso, 'C')
+    const q = await crearPregunta(a, p('¿Qué es la velocidad?'))
+    const intento = await registrarRespuesta({ tarjetaId: q, nota: 'bien', resultado: 'correcta' })
+    const memoria = (await db.tarjetas.get(q))!.memoria
+
+    await unirTemas(a, b)
+    expect(await nombres(curso)).toEqual(['0:B', '1:C'])
+    const t = (await db.tarjetas.get(q))!
+    expect(t.temaId).toBe(b)
+    expect(t.memoria).toEqual(memoria)
+    expect((await db.intentos.get(intento.id))!.temaId).toBe(b)
+  })
+
+  it('dividir crea un tema nuevo justo debajo con las preguntas elegidas', async () => {
+    const a = await crearTema(curso, 'Leyes de Newton')
+    await crearTema(curso, 'Energía')
+    const q1 = await crearPregunta(a, p('Primera ley'))
+    const q2 = await crearPregunta(a, p('Segunda ley'))
+    const q3 = await crearPregunta(a, p('Tercera ley'))
+    await registrarRespuesta({ tarjetaId: q3, nota: 'bien', resultado: 'correcta' })
+
+    const nuevo = await dividirTema(a, [q2, q3], 'Segunda y tercera ley')
+    expect(await nombres(curso)).toEqual(['0:Leyes de Newton', '1:Segunda y tercera ley', '2:Energía'])
+    expect((await db.tarjetas.get(q1))!.temaId).toBe(a)
+    expect((await db.tarjetas.get(q2))!.temaId).toBe(nuevo)
+    expect((await db.intentos.where('tarjetaId').equals(q3).first())!.temaId).toBe(nuevo)
+  })
+
+  it('dividir pide al menos una pregunta y que sean del tema', async () => {
+    const a = await crearTema(curso, 'A')
+    const b = await crearTema(curso, 'B')
+    const deB = await crearPregunta(b, p('x'))
+    await expect(dividirTema(a, [], 'Nuevo')).rejects.toThrow(/al menos una/)
+    await expect(dividirTema(a, [deB], 'Nuevo')).rejects.toThrow(/no es de este tema/)
+    expect(await nombres(curso)).toEqual(['0:A', '1:B'])
+  })
+
+  it('borrar un tema borra sus preguntas e historial y reordena los demás', async () => {
+    await crearTema(curso, 'A')
+    const b = await crearTema(curso, 'B')
+    await crearTema(curso, 'C')
+    const q = await crearPregunta(b, p('x'))
+    await registrarRespuesta({ tarjetaId: q, nota: 'bien', resultado: 'correcta' })
+    await borrarTema(b)
+    expect(await nombres(curso)).toEqual(['0:A', '1:C'])
+    expect(await db.tarjetas.count()).toBe(0)
+    expect(await db.intentos.count()).toBe(0)
+  })
+
+  it('borrar el curso borra también sus temas', async () => {
+    const a = await crearTema(curso, 'A')
+    await crearPregunta(a, p('x'))
+    await borrarCurso(curso)
+    expect(await db.temas.count()).toBe(0)
+    expect(await db.tarjetas.count()).toBe(0)
+  })
+})
+
+describe('preguntas escritas a mano', () => {
+  it('se crean nuevas, con su texto, y cambiar el texto no borra la memoria', async () => {
+    const a = await crearTema(curso, 'A')
+    const q = await crearPregunta(a, { tipo: 'ejercicio', pregunta: ' Calcula v ', respuesta: ' 5 m/s ' })
+    let t = (await db.tarjetas.get(q))!
+    expect(t).toMatchObject({ cursoId: curso, temaId: a, tipo: 'ejercicio', pregunta: 'Calcula v', respuesta: '5 m/s', origen: 'manual' })
+    expect(t.memoria.lastReviewAt).toBeNull()
+
+    await registrarRespuesta({ tarjetaId: q, nota: 'bien', resultado: 'correcta' })
+    const memoria = (await db.tarjetas.get(q))!.memoria
+    await editarPregunta(q, { tipo: 'ejercicio', pregunta: 'Calcula la velocidad', respuesta: '5 m/s' })
+    t = (await db.tarjetas.get(q))!
+    expect(t.pregunta).toBe('Calcula la velocidad')
+    expect(t.memoria).toEqual(memoria)
+  })
+
+  it('pide pregunta y respuesta', async () => {
+    const a = await crearTema(curso, 'A')
+    await expect(crearPregunta(a, { tipo: 'pregunta', pregunta: '', respuesta: 'x' })).rejects.toThrow(/pregunta/)
+    await expect(crearPregunta(a, { tipo: 'pregunta', pregunta: 'x', respuesta: ' ' })).rejects.toThrow(/respuesta/)
+  })
+
+  it('borrar una pregunta borra su historial', async () => {
+    const a = await crearTema(curso, 'A')
+    const q = await crearPregunta(a, p('x'))
+    await registrarRespuesta({ tarjetaId: q, nota: 'bien', resultado: 'correcta' })
+    await borrarPregunta(q)
+    expect(await db.tarjetas.count()).toBe(0)
+    expect(await db.intentos.count()).toBe(0)
+  })
+
+  it('el respaldo lleva temas y preguntas, y vuelven idénticos', async () => {
+    const a = await crearTema(curso, 'A')
+    await crearPregunta(a, p('x'))
+    const antes = { temas: await db.temas.toArray(), tarjetas: await db.tarjetas.toArray() }
+    const texto = JSON.stringify(await crearRespaldo())
+    await Promise.all([db.temas.clear(), db.tarjetas.clear()])
+    await restaurarRespaldo(leerRespaldo(texto))
+    expect(await db.temas.toArray()).toEqual(antes.temas)
+    expect(await db.tarjetas.toArray()).toEqual(antes.tarjetas)
+  })
+
+  it('rechaza un respaldo con un tema incompleto', () => {
+    const texto = JSON.stringify({ app: 'app-estudio', formato: 1, creado: '', incluyeFuentes: false, tablas: { cursos: [], temas: [{ id: 'x' }] } })
+    expect(() => leerRespaldo(texto)).toThrow(/tema incompleto/)
+  })
+})

@@ -1,6 +1,6 @@
 # Plan de la versión 1: app personal de estudio
 
-Fecha: 27 de noviembre de 2026 · Estado: **hito 3 terminado en la laptop (guardado en git, sin publicar), esperando prueba y visto bueno de Miky**. App publicada (hito 2 aprobado, con sus arreglos) en https://darkspartiing.github.io/app-estudio/.
+Fecha: 27 de noviembre de 2026 · Estado: **hito 4a terminado en la laptop (guardado en git, sin publicar), esperando prueba y visto bueno de Miky**. App publicada (hito 3 aprobado) en https://darkspartiing.github.io/app-estudio/.
 
 ---
 
@@ -69,6 +69,17 @@ Todas las reglas están juntas en `src/motor/reglas.ts`.
 - `ts-fsrs` 6 pide Node.js 24: la publicación en GitHub ahora construye con Node.js 24.
 - Solo se puede corregir la última nota de cada pregunta. Al corregirla, se rehace la memoria desde antes de ese intento.
 - Al borrar un curso activo se borran también sus preguntas e intentos.
+
+**Hito 3 aprobado (27 de noviembre de 2026).** Dos detalles quedan como están: el tope se detiene en el primer repaso que no entra (no busca uno más corto) y, tras un atraso, el segundo día ya va con el tope completo. Lo del atraso se revisa en el hito 7.
+
+### Cambio de orden: hito 4 en dos partes (27 de noviembre de 2026)
+
+Miky preguntó si convenía adelantar una sesión simple para empezar a usar la app antes de la IA. Claude recomendó que sí y lo hizo así:
+- **Hito 4a:** temario manual (crear, renombrar, ordenar, unir, dividir, borrar, enfoque por tema), preguntas escritas a mano y repaso diario simple (pregunta → respondes de memoria → "Mostrar respuesta" → te calificas). Es la primera versión de la sesión del hito 6.
+- **Hito 4b:** subir PDF e imágenes, y sacar y dividir el texto de los PDF por capítulos.
+- El resto del plan sigue igual (4.5, 5, 6...).
+
+Por qué: la necesidad número 1 es arrancar sin fricción; el motor ya está listo; el historial real empieza a acumularse antes; y nada se tira después, porque el temario manual ya era del hito 4 y el hito 6 se construye encima.
 
 **Segunda corrección: Compartir daba NotAllowedError en Android (27 de noviembre de 2026).** Causa confirmada en el código de Chrome (ShareServiceImpl.java en Android y share_service_impl.cc en la laptop): Chrome solo deja compartir algunos tipos de archivo y .json no está entre ellos. Además, `canShare()` no revisa el tipo: dice "sí" a un .json y después la ventana de compartir lo rechaza con NotAllowedError ("Permission denied"). La app confiaba en esa respuesta y mandaba el .json. Ahora siempre comparte el respaldo como **.txt con tipo text/plain**, que está permitido. Por dentro es el mismo respaldo, y la app lo importa igual.
 
@@ -151,8 +162,9 @@ Después de cada uno te explico cómo probarlo y espero tu visto bueno.
 | 0 | Preparación: instalar Node, crear el proyecto, tema oscuro y las 7 pantallas vacías con su menú | Abrir la app en tu laptop y moverte entre pantallas |
 | 1 | Publicarla e instalarla en el celular (según lo que respondas en la pregunta 1) | Instalarla en tu Android y abrirla sin internet |
 | 2 | Cursos y ajustes: crear y editar cursos, modo mantenimiento, exportar e importar respaldo. **Aprobado** | Crear un curso, exportarlo y recuperarlo |
-| 3 | Motor de repaso con sus pruebas automáticas: tema nuevo, repaso bien y mal respondido, atraso de varios días, tope diario, mantenimiento y meta por curso. **Hecho** (falta el visto bueno): 78 pruebas en verde y el tope diario en Ajustes | Ver las pruebas pasar en verde |
-| 4 | Fuentes y temario: subir PDF e imágenes; sacar el texto de los PDF en el dispositivo y dividirlo por capítulos (usando el índice del PDF si lo tiene, o los títulos); fotos guardadas sin procesar; temario manual (renombrar, ordenar, unir, dividir, borrar); enfoque por tema; ruta de nodos | Subir un libro grande, ver sus capítulos separados y armar el temario a mano |
+| 3 | Motor de repaso con sus pruebas automáticas: tema nuevo, repaso bien y mal respondido, atraso de varios días, tope diario, mantenimiento y meta por curso. **Aprobado**: 78 pruebas en verde y el tope diario en Ajustes | Ver las pruebas pasar en verde |
+| 4a | Temario manual (crear, renombrar, ordenar, unir, dividir, borrar), enfoque por tema, preguntas escritas a mano y repaso diario simple (Hoy → Repasar; tema → Estudiar), con preparación por curso y estado por tema. **Hecho** (falta el visto bueno): 96 pruebas en verde | Escribir preguntas en un tema, estudiarlas y verlas volver en el repaso |
+| 4b | Fuentes: subir PDF e imágenes; sacar el texto de los PDF en el dispositivo y dividirlo por capítulos (usando el índice del PDF si lo tiene, o los títulos); fotos guardadas sin procesar; ruta de nodos con su diseño | Subir un libro grande y ver sus capítulos separados |
 | 4.5 | Verificación (sin código): límites oficiales actuales de Gemini y Groq, estimación de consultas con tus fuentes reales, y recomendación de si alcanza la capa gratis | Leer el informe y decidir el proveedor |
 | 5 | Capa de IA: tu clave en Ajustes, aviso de privacidad, temario propuesto por la IA, generar y guardar preguntas; se envía solo el fragmento necesario; fotos procesadas solo cuando lo pides; contador de consultas gratis restantes; lo generado se guarda y no se repite; avisos de límite de uso | La IA propone tu temario y crea preguntas sin gastar de más |
 | 6 | Sesión guiada: los 5 bloques con temporizador, explicar con tus palabras, calificación de la IA que puedes corregir, registro de errores, mini prueba | Hacer una sesión completa |
