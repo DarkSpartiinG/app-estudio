@@ -43,8 +43,8 @@ describe('Compartir en Chrome para Android', () => {
   it('el .txt compartido se puede volver a importar', async () => {
     const compartidos = simularChromeAndroid()
     const texto = JSON.stringify(await crearRespaldo())
-    await compartirArchivo(texto, nombreArchivo('2026-11-27'))
-    expect(() => leerRespaldo(texto)).not.toThrow()
+    await compartirArchivo(texto, nombreArchivo(new Date(2026, 10, 27, 9, 21)))
+    expect(compartidos[0].name).toBe('respaldo-estudio-2026-11-27-0921.txt')
     expect(leerRespaldo(await compartidos[0].text()).app).toBe('app-estudio')
   })
 

@@ -149,17 +149,21 @@ function Formulario({ curso }: { curso?: Curso }) {
       </label>
 
       <fieldset className="campo">
-        <legend>Exámenes</legend>
-        {examenes.length === 0 && <p className="tenue">Todavía no hay exámenes.</p>}
+        <legend>Fechas de examen</legend>
+        {examenes.length === 0 && <p className="tenue">Todavía no hay fechas de examen.</p>}
+        {/* Cada examen es un bloque: nombre y ✕ arriba, fecha abajo a todo el ancho,
+            para que en el celular la fecha no corte el año ni se monte sobre otra fila. */}
         {examenes.map((e, i) => (
           <div className="fila-examen" key={e.id}>
             <input
+              className="examen-nombre"
               aria-label="Nombre del examen"
               value={e.nombre}
               onChange={(ev) => cambiarExamen(i, { nombre: ev.target.value })}
               placeholder="Parcial"
             />
             <input
+              className="examen-fecha"
               aria-label="Fecha del examen"
               type="date"
               value={e.fecha}

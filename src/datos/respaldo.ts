@@ -32,8 +32,12 @@ export async function crearRespaldo(): Promise<Respaldo> {
   return { app: 'app-estudio', formato: FORMATO_RESPALDO, creado: new Date().toISOString(), incluyeFuentes: false, tablas }
 }
 
-export function nombreArchivo(fecha = hoyISO()): string {
-  return `respaldo-estudio-${fecha}.json`
+// Con fecha, hora y minutos en hora local, para distinguir varios respaldos del mismo día.
+// Ejemplo: respaldo-estudio-2026-11-27-0921.json (al compartir sale como .txt).
+export function nombreArchivo(ahora = new Date()): string {
+  const hora = String(ahora.getHours()).padStart(2, '0')
+  const minutos = String(ahora.getMinutes()).padStart(2, '0')
+  return `respaldo-estudio-${hoyISO(ahora)}-${hora}${minutos}.json`
 }
 
 function esObjeto(x: unknown): x is Record<string, unknown> {

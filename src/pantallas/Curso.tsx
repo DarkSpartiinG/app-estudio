@@ -46,10 +46,10 @@ function DetalleCurso({ curso }: { curso: TCurso }) {
         <Dato nombre="Preparación" valor="— (llega con el motor de repaso)" />
       </div>
 
-      <h2>Exámenes</h2>
+      <h2>Fechas de examen</h2>
       <div className="tarjeta">
         {curso.examenes.length === 0 ? (
-          <p className="tenue sin-margen">Sin exámenes. Puedes agregarlos con “Editar”.</p>
+          <p className="tenue sin-margen">Sin fechas de examen. Puedes agregarlas con “Editar”.</p>
         ) : (
           <ul className="lista-examenes">
             {curso.examenes.map((e) => {

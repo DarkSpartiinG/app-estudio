@@ -88,8 +88,15 @@ describe('respaldo', () => {
     expect(() => leerRespaldo(texto)).toThrow(/versión más nueva/)
   })
 
-  it('nombra el archivo con la fecha', () => {
-    expect(nombreArchivo('2026-11-27')).toBe('respaldo-estudio-2026-11-27.json')
+  it('nombra el archivo con la fecha, la hora y los minutos (hora local)', () => {
+    expect(nombreArchivo(new Date(2026, 10, 27, 9, 21))).toBe('respaldo-estudio-2026-11-27-0921.json')
+    expect(nombreArchivo(new Date(2026, 0, 5, 23, 7))).toBe('respaldo-estudio-2026-01-05-2307.json')
+    expect(nombreArchivo(new Date(2026, 10, 27, 0, 0))).toBe('respaldo-estudio-2026-11-27-0000.json')
+  })
+
+  it('usa la hora de Lima: 8:05 p. m. del 27 no pasa al día 28', () => {
+    // 2026-11-28 01:05 en hora universal = 2026-11-27 20:05 en Lima.
+    expect(nombreArchivo(new Date('2026-11-28T01:05:00Z'))).toBe('respaldo-estudio-2026-11-27-2005.json')
   })
 })
 

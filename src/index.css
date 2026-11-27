@@ -113,7 +113,29 @@ input[type='range'] { width: 100%; accent-color: var(--acento); }
 .segmentos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .segmento { border-radius: 10px; padding: 10px 0; font-weight: 700; }
 .chip.activo, .segmento.activo { background: var(--acento); color: var(--acento-texto); border-color: var(--acento); }
-.fila-examen { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-bottom: 8px; }
+/* Un bloque por examen. Fila 1: nombre + ✕. Fila 2: fecha a todo el ancho.
+   minmax(0, 1fr) evita que el ancho propio del campo de fecha (en Android) empuje la
+   columna y se monte sobre lo demás. */
+.fila-examen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'nombre quitar' 'fecha fecha';
+  gap: 8px;
+  padding: 10px;
+  margin-bottom: 10px;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+}
+.fila-examen .examen-nombre { grid-area: nombre; }
+.fila-examen .examen-fecha { grid-area: fecha; }
+.fila-examen .boton-icono { grid-area: quitar; }
+input[type='date'] {
+  display: block;
+  box-sizing: border-box;
+  line-height: 1.4;
+  min-height: 48px;
+  padding-right: 8px;
+}
 
 /* Cursos */
 .tarjeta-curso { display: flex; flex-direction: column; gap: 4px; }
