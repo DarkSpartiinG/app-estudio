@@ -6,6 +6,7 @@ import Sesion from './pantallas/Sesion.tsx'
 import Tutor from './pantallas/Tutor.tsx'
 import Agenda from './pantallas/Agenda.tsx'
 import Ajustes from './pantallas/Ajustes.tsx'
+import AvisoActualizacion from './AvisoActualizacion.tsx'
 
 // Menú principal. Curso se abre desde Cursos y Sesión desde Hoy.
 const menu = [
@@ -41,6 +42,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/hoy" replace />} />
         </Routes>
       </main>
+      <AvisoActualizacion />
     </div>
   )
 }
