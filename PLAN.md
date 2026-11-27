@@ -39,6 +39,12 @@ Fecha: 27 de noviembre de 2026 · Estado: **hito 2 terminado en la laptop (guard
 12. Respaldo **"con fuentes" o "sin fuentes"**: el formato del archivo ya lo admite. La opción aparecerá en el hito 4.
 13. **Sincronización en la versión 1: solo respaldo por archivo** (responde la pregunta 12 de la sección 3).
 
+**Corrección del hito 2 (27 de noviembre de 2026).** En el celular, después de Exportar quedaba el mensaje rojo "No se pudo crear el respaldo", aunque el archivo sí se descargaba. Qué se corrigió:
+- Solo la última acción tocada puede mostrar su mensaje. Antes, una ventana de Compartir que terminaba tarde tapaba con rojo el aviso verde.
+- Cada error dice en qué paso falló (descargar, compartir o anotar la fecha) y su motivo real, con el nombre técnico entre paréntesis.
+- El respaldo se prepara apenas se abre Ajustes, para que Android abra la ventana de Compartir en el mismo instante del toque.
+- La fecha del último respaldo ahora usa la hora de Lima. Antes, un respaldo hecho después de las 7 p. m. aparecía con la fecha del día siguiente.
+
 ---
 
 ## 1. Lo que entendí de SPEC.md (5 líneas)

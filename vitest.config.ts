@@ -6,5 +6,6 @@ export default defineConfig({
     environment: 'node',
     setupFiles: ['fake-indexeddb/auto'],
     include: ['src/**/*.test.ts'],
+    env: { TZ: 'America/Lima' }, // la hora de Miky, para que las pruebas de fechas sean fijas
   },
 })

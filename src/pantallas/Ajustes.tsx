@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db, pedirAlmacenamientoPersistente } from '../datos/db.ts'
 import { compartirArchivo, descargarArchivo, puedeCompartirArchivos } from '../datos/archivo.ts'
 import { fechaLegible } from '../datos/fechas.ts'
+import { crearTurnos, ejecutarExportacion, motivoError, type Mensaje } from '../datos/exportar.ts'
 import {
   crearRespaldo,
   DIAS_AVISO_RESPALDO,
@@ -16,7 +17,6 @@ import {
   type Respaldo,
 } from '../datos/respaldo.ts'
 
-type Mensaje = { tipo: 'ok' | 'error'; texto: string }
 
 export default function Ajustes() {
   const totalCursos = useLiveQuery(() => db.cursos.count())
@@ -25,50 +25,71 @@ export default function Ajustes() {
   const [porImportar, setPorImportar] = useState<Respaldo>()
   const [protegidos, setProtegidos] = useState<boolean>()
   const entradaArchivo = useRef<HTMLInputElement>(null)
+  const turnos = useRef(crearTurnos()).current
   const compartir = puedeCompartirArchivos()
+
+  // El respaldo se prepara apenas se abre Ajustes y se rehace solo si cambian los datos.
+  // Así, al tocar Compartir, la ventana de Android se abre en el mismo instante del toque:
+  // si la app espera antes de abrirla, Android puede negarse (NotAllowedError).
+  // Si falla, se guarda el motivo en vez de romper la pantalla.
+  const preparacion = useLiveQuery(() =>
+    crearRespaldo().then(
+      (respaldo) => ({ respaldo, error: undefined }),
+      (e: unknown) => ({ respaldo: undefined, error: motivoError(e) }),
+    ),
+  )
+  const preparado = preparacion?.respaldo
+  const errorPreparar = preparacion?.error
 
   useEffect(() => {
     void pedirAlmacenamientoPersistente().then(setProtegidos)
   }, [])
 
   async function exportar(modo: 'descargar' | 'compartir') {
+    const turno = turnos.nuevo()
     setMensaje(undefined)
-    try {
-      const texto = JSON.stringify(await crearRespaldo())
-      const nombre = nombreArchivo()
-      if (modo === 'descargar') {
-        descargarArchivo(texto, nombre)
-      } else if (!(await compartirArchivo(texto, nombre))) {
-        return // Miky cerró la ventana de compartir sin elegir nada.
-      }
-      await marcarRespaldo()
-      setMensaje({ tipo: 'ok', texto: modo === 'descargar' ? `Listo: se descargó “${nombre}”.` : 'Listo: respaldo compartido.' })
-    } catch {
-      setMensaje({ tipo: 'error', texto: 'No se pudo crear el respaldo. Inténtalo de nuevo.' })
+    if (!preparado) {
+      setMensaje({ tipo: 'error', texto: `No se pudo preparar el respaldo: ${errorPreparar ?? 'todavía se está preparando. Espera un segundo y vuelve a tocar'}.` })
+      return
     }
+    // Sin "await" antes de compartir: se arma el archivo en este mismo instante.
+    const texto = JSON.stringify({ ...preparado, creado: new Date().toISOString() })
+    const resultado = await ejecutarExportacion(modo, texto, nombreArchivo(), {
+      descargar: descargarArchivo,
+      compartir: compartirArchivo,
+      marcar: () => marcarRespaldo(),
+    })
+    if (turno.vigente()) setMensaje(resultado)
   }
 
   async function elegirArchivo(ev: ChangeEvent<HTMLInputElement>) {
+    const turno = turnos.nuevo()
     const archivo = ev.target.files?.[0]
     ev.target.value = '' // permite volver a elegir el mismo archivo
     if (!archivo) return
     setMensaje(undefined)
     try {
-      setPorImportar(leerRespaldo(await archivo.text()))
+      const respaldo = leerRespaldo(await archivo.text())
+      if (turno.vigente()) setPorImportar(respaldo)
     } catch (e) {
-      setMensaje({ tipo: 'error', texto: e instanceof ErrorRespaldo ? e.message : 'No se pudo leer el archivo.' })
+      if (!turno.vigente()) return
+      setMensaje({ tipo: 'error', texto: e instanceof ErrorRespaldo ? e.message : `No se pudo leer el archivo: ${motivoError(e)}.` })
     }
   }
 
   async function confirmarImportacion() {
     if (!porImportar) return
+    const turno = turnos.nuevo()
+    setMensaje(undefined)
+    let resultado: Mensaje
     try {
       await restaurarRespaldo(porImportar)
-      setMensaje({ tipo: 'ok', texto: 'Listo: se recuperaron los datos del respaldo.' })
-    } catch {
-      setMensaje({ tipo: 'error', texto: 'No se pudo importar. Tus datos quedaron como estaban.' })
+      resultado = { tipo: 'ok', texto: 'Listo: se recuperaron los datos del respaldo.' }
+    } catch (e) {
+      resultado = { tipo: 'error', texto: `No se pudo importar: ${motivoError(e)}. Tus datos quedaron como estaban.` }
     }
     setPorImportar(undefined)
+    if (turno.vigente()) setMensaje(resultado)
   }
 
   const resumen = porImportar ? resumirRespaldo(porImportar) : undefined

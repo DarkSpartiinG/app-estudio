@@ -39,9 +39,14 @@ export function textoDias(dias: number): string {
   return `hace ${-dias} días`
 }
 
+// Acepta una fecha sola (AAAA-MM-DD) o una fecha con hora (ISO, guardada en hora universal).
+// La fecha con hora se pasa a la hora local: un respaldo hecho a las 8 p. m. en Lima
+// es del mismo día, aunque en hora universal ya sea el día siguiente.
 export function fechaLegible(iso: string): string {
-  const [a, m, d] = iso.slice(0, 10).split('-').map(Number)
-  return new Date(a, m - 1, d).toLocaleDateString('es-PE', { day: 'numeric', month: 'short', year: 'numeric' })
+  const formato: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }
+  if (iso.length > 10) return new Date(iso).toLocaleDateString('es-PE', formato)
+  const [a, m, d] = iso.split('-').map(Number)
+  return new Date(a, m - 1, d).toLocaleDateString('es-PE', formato)
 }
 
 // Ordena: primero el examen más cercano; los cursos sin examen próximo, al final por nombre.
