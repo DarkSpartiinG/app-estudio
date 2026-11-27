@@ -1,12 +1,12 @@
 # Plan de la versión 1: app personal de estudio
 
-Fecha: 27 de noviembre de 2026 · Estado: **hito 0 aprobado; hito 1 en curso**. Git 2.56.1 ya está instalado.
+Fecha: 27 de noviembre de 2026 · Estado: **hito 2 terminado en la laptop (guardado en git, sin publicar), esperando prueba y visto bueno de Miky**. App publicada (versión del hito 1) en https://darkspartiing.github.io/app-estudio/.
 
 ---
 
 ## 0. Decisiones de Miky (27 de noviembre de 2026)
 
-- **Publicación:** GitHub Pages. *Pendiente: ¿tiene cuenta de GitHub?*
+- **Publicación:** GitHub Pages, cuenta DarkSpartiinG (creada el 27 de noviembre de 2026), repositorio público `app-estudio`.
 - **Envío de apuntes a un proveedor gratis:** *pendiente: ¿acepta o no?* Miky no subirá datos personales. *Pendiente: ¿tiene cuenta de Google?*
 - **Historial de versiones:** sí, se activa git. Git no está instalado en la laptop; hay que instalarlo primero. Node.js v26 ya está instalado.
 - **Tamaño de las fuentes:** varía mucho. Algunos cursos tienen pocas páginas y otros son libros de ciencias de cientos de páginas. Hay muchas fotos: capturas, diapositivas y páginas de libros, no solo apuntes a mano.
@@ -20,6 +20,24 @@ Fecha: 27 de noviembre de 2026 · Estado: **hito 0 aprobado; hito 1 en curso**. 
 - **Resto de preguntas (3 a 10 y 12):** Miky las responde al llegar al hito correspondiente.
 - **Hito 0 aprobado (27 de noviembre de 2026).** El diseño visual (colores, íconos, tarjetas, ruta de nodos) se revisa más adelante con Miky; por ahora queda el tema oscuro básico.
 - **Proveedor de IA y cuenta de Google:** Miky responde en el hito 5.
+- **Hito 1 aprobado (27 de noviembre de 2026):** instalada en Android y abre sin internet.
+- **Pruebas en el navegador:** no se usa Claude in Chrome ni el navegador de Miky. Miky prueba en su celular; Claude verifica con la compilación y las pruebas automáticas.
+
+### Decisiones del hito 2 (27 de noviembre de 2026; Miky aceptó todas las recomendaciones)
+
+1. Un curso puede tener **varios tipos de estudio** a la vez (teoría, cálculo, ejercicios).
+2. **Dificultad del 1 al 5**, de "muy fácil" a "muy difícil".
+3. **Varios exámenes por curso**, cada uno con nombre y fecha. La app usa el más cercano que no haya pasado.
+4. Tiempo que se le quiere dar: **horas por semana**.
+5. La **meta de recuerdo** (90% por defecto) se cambia dentro de cada curso, no en Ajustes.
+6. **Ciclo** opcional por curso (por ejemplo, 2026-2).
+7. **Modo mantenimiento manual**, con el botón "Terminar curso". La app lo sugiere cuando pasaron todos los exámenes, y el curso se puede reactivar.
+8. Se puede **borrar un curso activo** escribiendo su nombre para confirmar. Los cursos en mantenimiento no se borran.
+9. **Importar reemplaza todo**, después de mostrar qué trae el archivo y pedir confirmación.
+10. Botón **Compartir** en el celular (Drive, WhatsApp, correo). Chrome para Android no deja compartir archivos .json, así que se comparte como .txt; la app importa los dos.
+11. **Aviso suave en Ajustes** si hay cursos y pasaron 7 días o más sin respaldo.
+12. Respaldo **"con fuentes" o "sin fuentes"**: el formato del archivo ya lo admite. La opción aparecerá en el hito 4.
+13. **Sincronización en la versión 1: solo respaldo por archivo** (responde la pregunta 12 de la sección 3).
 
 ---
 
@@ -99,7 +117,7 @@ Después de cada uno te explico cómo probarlo y espero tu visto bueno.
 |---|---|---|
 | 0 | Preparación: instalar Node, crear el proyecto, tema oscuro y las 7 pantallas vacías con su menú | Abrir la app en tu laptop y moverte entre pantallas |
 | 1 | Publicarla e instalarla en el celular (según lo que respondas en la pregunta 1) | Instalarla en tu Android y abrirla sin internet |
-| 2 | Cursos y ajustes: crear y editar cursos, modo mantenimiento, exportar e importar respaldo | Crear un curso, exportarlo y recuperarlo |
+| 2 | Cursos y ajustes: crear y editar cursos, modo mantenimiento, exportar e importar respaldo. **Hecho** (falta el visto bueno): Dexie 4.4.7 y Vitest 5.1.2, con 18 pruebas en verde | Crear un curso, exportarlo y recuperarlo |
 | 3 | Motor de repaso con sus pruebas automáticas: tema nuevo, repaso bien y mal respondido, atraso de varios días, tope diario, mantenimiento y meta por curso | Ver las pruebas pasar en verde |
 | 4 | Fuentes y temario: subir PDF e imágenes; sacar el texto de los PDF en el dispositivo y dividirlo por capítulos (usando el índice del PDF si lo tiene, o los títulos); fotos guardadas sin procesar; temario manual (renombrar, ordenar, unir, dividir, borrar); enfoque por tema; ruta de nodos | Subir un libro grande, ver sus capítulos separados y armar el temario a mano |
 | 4.5 | Verificación (sin código): límites oficiales actuales de Gemini y Groq, estimación de consultas con tus fuentes reales, y recomendación de si alcanza la capa gratis | Leer el informe y decidir el proveedor |

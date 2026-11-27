@@ -2,6 +2,7 @@ import { NavLink, Navigate, Route, Routes } from 'react-router'
 import Hoy from './pantallas/Hoy.tsx'
 import Cursos from './pantallas/Cursos.tsx'
 import Curso from './pantallas/Curso.tsx'
+import FormularioCurso from './pantallas/FormularioCurso.tsx'
 import Sesion from './pantallas/Sesion.tsx'
 import Tutor from './pantallas/Tutor.tsx'
 import Agenda from './pantallas/Agenda.tsx'
@@ -34,7 +35,9 @@ export default function App() {
           <Route path="/" element={<Navigate to="/hoy" replace />} />
           <Route path="/hoy" element={<Hoy />} />
           <Route path="/cursos" element={<Cursos />} />
+          <Route path="/cursos/nuevo" element={<FormularioCurso />} />
           <Route path="/cursos/:id" element={<Curso />} />
+          <Route path="/cursos/:id/editar" element={<FormularioCurso />} />
           <Route path="/sesion" element={<Sesion />} />
           <Route path="/tutor" element={<Tutor />} />
           <Route path="/agenda" element={<Agenda />} />
