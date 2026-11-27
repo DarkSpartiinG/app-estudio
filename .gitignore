@@ -23,3 +23,7 @@ dist-ssr
 *.sln
 *.sw?
 .claude/settings.local.json
+
+# Fuentes de estudio (PDF y fotos) de Miky: nunca al repositorio público.
+*.pdf
+*.PDF

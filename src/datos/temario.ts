@@ -55,11 +55,15 @@ export async function moverTema(id: string, direccion: -1 | 1): Promise<void> {
 // Une "origen" dentro de "destino": las preguntas (con su memoria e historial) pasan a destino.
 export async function unirTemas(origenId: string, destinoId: string): Promise<void> {
   if (origenId === destinoId) throw new Error('Elige otro tema para unir.')
-  await db.transaction('rw', db.temas, db.tarjetas, db.intentos, async () => {
+  await db.transaction('rw', [db.temas, db.tarjetas, db.intentos, db.partes], async () => {
     const [origen, destino] = await Promise.all([db.temas.get(origenId), db.temas.get(destinoId)])
     if (!origen || !destino) throw new Error('Uno de los temas no existe.')
     if (origen.cursoId !== destino.cursoId) throw new Error('Solo se pueden unir temas del mismo curso.')
     await db.tarjetas.where('temaId').equals(origenId).modify({ temaId: destinoId })
+    // Las partes de fuentes del tema unido pasan al destino.
+    await db.partes.where('temaIds').equals(origenId).modify((p) => {
+      p.temaIds = [...new Set(p.temaIds.map((t) => (t === origenId ? destinoId : t)))]
+    })
     await db.intentos.where('cursoId').equals(origen.cursoId).filter((i) => i.temaId === origenId).modify({ temaId: destinoId })
     await db.temas.delete(origenId)
     await renumerar(origen.cursoId)
@@ -86,11 +90,15 @@ export async function dividirTema(id: string, tarjetaIds: string[], nombreNuevo:
   return nuevo
 }
 
-// Borra el tema con sus preguntas y su historial.
+// Borra el tema con sus preguntas y su historial. Las fuentes no se borran: solo dejan de
+// estar asignadas a este tema.
 export async function borrarTema(id: string): Promise<void> {
-  await db.transaction('rw', db.temas, db.tarjetas, db.intentos, async () => {
+  await db.transaction('rw', [db.temas, db.tarjetas, db.intentos, db.partes], async () => {
     const tema = await db.temas.get(id)
     if (!tema) return
+    await db.partes.where('temaIds').equals(id).modify((p) => {
+      p.temaIds = p.temaIds.filter((t) => t !== id)
+    })
     const ids = await db.tarjetas.where('temaId').equals(id).primaryKeys()
     await db.intentos.where('tarjetaId').anyOf(ids).delete()
     await db.tarjetas.bulkDelete(ids)

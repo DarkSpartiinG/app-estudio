@@ -32,7 +32,7 @@ export function crearTurnos() {
 }
 
 export type Dependencias = {
-  descargar: (texto: string, nombre: string) => void
+  descargar: (contenido: string | Blob, nombre: string) => void
   compartir: (texto: string, nombre: string) => Promise<boolean>
   marcar: () => Promise<void>
 }
@@ -40,13 +40,14 @@ export type Dependencias = {
 // Devuelve el mensaje a mostrar, o undefined si Miky cerró la ventana de compartir sin elegir.
 export async function ejecutarExportacion(
   modo: 'descargar' | 'compartir',
-  texto: string,
+  contenido: string | Blob, // Blob: respaldo con fuentes (solo se descarga)
   nombre: string,
   dep: Dependencias,
 ): Promise<Mensaje | undefined> {
   try {
-    if (modo === 'descargar') dep.descargar(texto, nombre)
-    else if (!(await dep.compartir(texto, nombre))) return undefined
+    if (modo === 'descargar') dep.descargar(contenido, nombre)
+    else if (typeof contenido !== 'string') throw new Error('El respaldo con fuentes solo se puede descargar.')
+    else if (!(await dep.compartir(contenido, nombre))) return undefined
   } catch (e) {
     const accion = modo === 'descargar' ? 'descargar el archivo' : 'compartir el respaldo'
     return { tipo: 'error', texto: `No se pudo ${accion}: ${motivoError(e)}.` }

@@ -61,6 +61,58 @@ export type Tema = {
   creado: string
 }
 
+// ---- Fuentes (hito 4b) ----
+// Un PDF o una foto, por curso. Su texto se guarda por página y se divide en "partes"
+// (capítulos y secciones). Cada parte se asigna a uno o varios temas: en el hito 5 la IA
+// recibe solo las partes del tema que se pida, y cada pregunta guardará de qué parte salió.
+
+export type TipoFuente = 'pdf' | 'imagen'
+
+// procesando: leyendo el texto · lista: lista para usar · sin-texto: PDF escaneado (se tratará como fotos)
+// error: no se pudo leer · sin-archivo: vino de un respaldo "sin fuentes" (falta el archivo)
+export type EstadoFuente = 'procesando' | 'lista' | 'sin-texto' | 'error' | 'sin-archivo'
+
+export const NOMBRES_ESTADO_FUENTE: Record<EstadoFuente, string> = {
+  procesando: 'Leyendo…',
+  lista: 'Lista',
+  'sin-texto': 'Sin texto (escaneado): se tratará como fotos',
+  error: 'No se pudo leer',
+  'sin-archivo': 'Falta el archivo (vino de un respaldo sin fuentes)',
+}
+
+export type MetodoPartes = 'indice' | 'titulos' | 'bloques'
+
+export type Fuente = {
+  id: string
+  cursoId: string
+  tipo: TipoFuente
+  nombre: string
+  mime: string
+  bytes: number
+  paginas: number
+  metodo?: MetodoPartes
+  estado: EstadoFuente
+  error?: string
+  creado: string
+}
+
+export type ArchivoFuente = { fuenteId: string; datos: Blob }
+
+export type PaginaFuente = { id: string; fuenteId: string; numero: number; texto: string }
+
+export type Parte = {
+  id: string
+  fuenteId: string
+  cursoId: string
+  padreId: string | null // null = capítulo; si no, es una sección de ese capítulo
+  titulo: string
+  desde: number
+  hasta: number
+  orden: number
+  sugerirTema: boolean
+  temaIds: string[]
+}
+
 // ---- Repaso (hito 3) ----
 
 // Cada pregunta, ejercicio o reto de explicación es una "tarjeta" con su propio registro de memoria.

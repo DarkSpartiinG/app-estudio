@@ -214,6 +214,35 @@ textarea:focus, select:focus { outline: 2px solid var(--acento); outline-offset:
 .nota-bien { border-color: var(--acento); }
 .nota-facil { border-color: #7ee2a8; }
 
+/* Fuentes (hito 4b) */
+.titulo-largo { overflow-wrap: anywhere; font-size: 1.3rem; }
+.fila-fuente { display: flex; gap: 12px; align-items: center; }
+.fila-fuente-icono { font-size: 1.6rem; }
+.fila-fuente-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fila-fuente-texto strong { overflow-wrap: anywhere; }
+.fila-parte { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; overflow-wrap: anywhere; }
+.fila-parte > span:last-child { white-space: nowrap; }
+.selector-tema { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.selector-tema select { flex: 1 1 180px; width: auto; }
+.seccion { border-left: 2px solid var(--borde); padding-left: 10px; display: flex; flex-direction: column; gap: 6px; }
+.boton-enlace { background: none; border: none; color: var(--acento); padding: 6px 0; text-align: left; min-height: 36px; }
+.vista-texto summary { cursor: pointer; color: var(--acento); padding: 6px 0; }
+.vista-texto pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--tenue);
+  max-height: 320px;
+  overflow-y: auto;
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  padding: 10px;
+}
+.vista-foto { width: 100%; height: auto; border-radius: var(--radio); border: 1px solid var(--borde); }
+progress { width: 100%; height: 10px; accent-color: var(--acento); }
+
 /* Aviso flotante (versión nueva, lista sin internet). */
 .aviso {
   position: fixed;

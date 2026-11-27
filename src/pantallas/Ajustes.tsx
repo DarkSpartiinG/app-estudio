@@ -5,6 +5,7 @@ import { compartirArchivo, descargarArchivo, puedeCompartirArchivos } from '../d
 import { fechaLegible } from '../datos/fechas.ts'
 import { crearTurnos, ejecutarExportacion, motivoError, type Mensaje } from '../datos/exportar.ts'
 import {
+  crearArchivoRespaldo,
   crearRespaldo,
   DIAS_AVISO_RESPALDO,
   ErrorRespaldo,
@@ -17,6 +18,7 @@ import {
   type Respaldo,
 } from '../datos/respaldo.ts'
 import AjusteTope from './AjusteTope.tsx'
+import { tamanoLegible } from '../fuentes/navegador.ts'
 
 export default function Ajustes() {
   const totalCursos = useLiveQuery(() => db.cursos.count())
@@ -27,6 +29,9 @@ export default function Ajustes() {
   const entradaArchivo = useRef<HTMLInputElement>(null)
   const turnos = useRef(crearTurnos()).current
   const compartir = puedeCompartirArchivos()
+  const [conFuentes, setConFuentes] = useState(false) // pregunta 4 del hito 4b: por defecto, sin fuentes
+  const [armando, setArmando] = useState(false)
+  const bytesFuentes = useLiveQuery(async () => (await db.fuentes.toArray()).reduce((s, f) => s + f.bytes, 0))
 
   // El respaldo se prepara apenas se abre Ajustes y se rehace solo si cambian los datos.
   // Así, al tocar Compartir, la ventana de Android se abre en el mismo instante del toque:
@@ -48,6 +53,24 @@ export default function Ajustes() {
   async function exportar(modo: 'descargar' | 'compartir') {
     const turno = turnos.nuevo()
     setMensaje(undefined)
+    if (modo === 'descargar' && conFuentes) {
+      // Con fuentes se arma en el momento (puede tardar): descargar no necesita el toque inmediato.
+      setArmando(true)
+      try {
+        const archivo = await crearArchivoRespaldo(true)
+        const resultado = await ejecutarExportacion('descargar', archivo, nombreArchivo(), {
+          descargar: descargarArchivo,
+          compartir: compartirArchivo,
+          marcar: () => marcarRespaldo(),
+        })
+        if (turno.vigente()) setMensaje(resultado)
+      } catch (e) {
+        if (turno.vigente()) setMensaje({ tipo: 'error', texto: `No se pudo preparar el respaldo con fuentes: ${motivoError(e)}.` })
+      } finally {
+        setArmando(false)
+      }
+      return
+    }
     if (!preparado) {
       setMensaje({ tipo: 'error', texto: `No se pudo preparar el respaldo: ${errorPreparar ?? 'todavía se está preparando. Espera un segundo y vuelve a tocar'}.` })
       return
@@ -116,8 +139,24 @@ export default function Ajustes() {
         <p className="sin-margen tenue">
           Último respaldo en este dispositivo: {ultimo ? fechaLegible(ultimo) : 'nunca'}
         </p>
-        <button className="boton-principal" onClick={() => exportar('descargar')}>Exportar (descargar archivo)</button>
-        {compartir && (
+        {bytesFuentes !== undefined && bytesFuentes > 0 && (
+          <label className="fila-check">
+            <input type="checkbox" checked={conFuentes} onChange={(e) => setConFuentes(e.target.checked)} />
+            <span>
+              Incluir PDF y fotos ({tamanoLegible(bytesFuentes)})
+              <br />
+              <small className="tenue">
+                {conFuentes
+                  ? 'El archivo pesará eso o algo más. Android no deja compartir archivos de más de 50 MB: con fuentes, solo se puede Exportar.'
+                  : 'Sin fuentes, el respaldo lleva tus temas y en qué parte de cada PDF están, pero no los archivos: al importarlo habrá que volver a subirlos.'}
+              </small>
+            </span>
+          </label>
+        )}
+        <button className="boton-principal" disabled={armando} onClick={() => exportar('descargar')}>
+          {armando ? 'Preparando el respaldo con fuentes…' : 'Exportar (descargar archivo)'}
+        </button>
+        {compartir && !conFuentes && (
           <button className="boton-secundario" onClick={() => exportar('compartir')}>
             Compartir respaldo (Drive, WhatsApp, correo…)
           </button>
@@ -137,7 +176,10 @@ export default function Ajustes() {
           <p className="sin-margen">
             Este respaldo es del <strong>{fechaLegible(resumen.creado)}</strong> y trae{' '}
             <strong>{resumen.cursos} {resumen.cursos === 1 ? 'curso' : 'cursos'}</strong>
-            {resumen.enMantenimiento > 0 && ` (${resumen.enMantenimiento} en mantenimiento)`}.
+            {resumen.enMantenimiento > 0 && ` (${resumen.enMantenimiento} en mantenimiento)`}
+            {resumen.fuentes > 0 &&
+              `, y ${resumen.fuentes} ${resumen.fuentes === 1 ? 'fuente' : 'fuentes'} ${resumen.incluyeFuentes ? 'con sus archivos' : 'sin sus archivos (habrá que volver a subirlas)'}`}
+            .
           </p>
           <p className="sin-margen">
             Al importarlo se <strong>reemplaza todo</strong> lo que hay ahora en este dispositivo

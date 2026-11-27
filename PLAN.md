@@ -1,6 +1,6 @@
 # Plan de la versión 1: app personal de estudio
 
-Fecha: 27 de noviembre de 2026 · Estado: **hito 4a terminado en la laptop (guardado en git, sin publicar), esperando prueba y visto bueno de Miky**. App publicada (hito 3 aprobado) en https://darkspartiing.github.io/app-estudio/.
+Fecha: 27 de noviembre de 2026 · Estado: **hito 4b terminado en la laptop (guardado en git, sin publicar), esperando prueba y visto bueno de Miky**. App publicada (hito 4a aprobado) en https://darkspartiing.github.io/app-estudio/.
 
 ---
 
@@ -80,6 +80,22 @@ Miky preguntó si convenía adelantar una sesión simple para empezar a usar la 
 - El resto del plan sigue igual (4.5, 5, 6...).
 
 Por qué: la necesidad número 1 es arrancar sin fricción; el motor ya está listo; el historial real empieza a acumularse antes; y nada se tira después, porque el temario manual ya era del hito 4 y el hito 6 se construye encima.
+
+### Decisiones del hito 4b: fuentes (27 de noviembre de 2026; Miky aceptó las recomendaciones 1 a 4)
+
+1. **Fotos reducidas:** el lado más largo queda en 2000 píxeles como máximo, en JPEG con calidad 0,85. Si así no se achica, se guarda la original.
+2. **Botón "Crear temas desde los capítulos":** vienen marcados los que parecen capítulos (los que empiezan con un número o con "Capítulo N") y Miky elige cuáles crear.
+3. **Preguntas de la IA (hito 5):** entran como "por revisar" y solo pasan al repaso cuando Miky las aprueba. Cada pregunta guardará de qué parte (y de qué páginas) salió, para citar la fuente.
+4. **Respaldo:** por defecto **sin fuentes**. La casilla "Incluir PDF y fotos" agrega los archivos y el texto de cada página; en ese caso solo se puede Exportar, porque Android no deja compartir archivos de más de 50 MB. Un respaldo sin fuentes conserva las partes y sus temas, y las fuentes quedan "sin archivo".
+5. **Los PDF de Miky son digitales.** Se probó con 2 libros reales de unas 1200 páginas cada uno, que quedan fuera del repositorio y nunca se suben:
+   - el que trae índice quedó en 49 partes y 496 secciones, en unos 5 segundos en la laptop;
+   - el que no trae índice quedó en 25 capítulos y 194 secciones, detectados por el número enorme de capítulo y los títulos "N.M", en unos 9 segundos.
+   En el celular será más lento (se muestra el avance página por página).
+6. **Privacidad del repositorio:** `*.pdf` está en `.gitignore`. Las pruebas automáticas usan datos inventados, nunca contenido de los libros de Miky.
+
+**Cómo se guarda (pensado para el hito 5):** cada fuente tiene su archivo en una tabla aparte, el texto de cada página, y sus partes (capítulos con sus secciones) con su rango de páginas y los temas asignados. En el hito 5, al pedir preguntas de un tema, la app junta el texto de las partes de ese tema y manda solo eso a la IA.
+
+**Límites conocidos:** el último capítulo de un libro sin índice incluye los apéndices; algunas palabras partidas por la letra unida "fi" se corrigen solas, pero puede quedar alguna; "Abrir el PDF" depende de que Android sepa abrir el archivo desde la app.
 
 **Segunda corrección: Compartir daba NotAllowedError en Android (27 de noviembre de 2026).** Causa confirmada en el código de Chrome (ShareServiceImpl.java en Android y share_service_impl.cc en la laptop): Chrome solo deja compartir algunos tipos de archivo y .json no está entre ellos. Además, `canShare()` no revisa el tipo: dice "sí" a un .json y después la ventana de compartir lo rechaza con NotAllowedError ("Permission denied"). La app confiaba en esa respuesta y mandaba el .json. Ahora siempre comparte el respaldo como **.txt con tipo text/plain**, que está permitido. Por dentro es el mismo respaldo, y la app lo importa igual.
 
@@ -163,8 +179,8 @@ Después de cada uno te explico cómo probarlo y espero tu visto bueno.
 | 1 | Publicarla e instalarla en el celular (según lo que respondas en la pregunta 1) | Instalarla en tu Android y abrirla sin internet |
 | 2 | Cursos y ajustes: crear y editar cursos, modo mantenimiento, exportar e importar respaldo. **Aprobado** | Crear un curso, exportarlo y recuperarlo |
 | 3 | Motor de repaso con sus pruebas automáticas: tema nuevo, repaso bien y mal respondido, atraso de varios días, tope diario, mantenimiento y meta por curso. **Aprobado**: 78 pruebas en verde y el tope diario en Ajustes | Ver las pruebas pasar en verde |
-| 4a | Temario manual (crear, renombrar, ordenar, unir, dividir, borrar), enfoque por tema, preguntas escritas a mano y repaso diario simple (Hoy → Repasar; tema → Estudiar), con preparación por curso y estado por tema. **Hecho** (falta el visto bueno): 96 pruebas en verde | Escribir preguntas en un tema, estudiarlas y verlas volver en el repaso |
-| 4b | Fuentes: subir PDF e imágenes; sacar el texto de los PDF en el dispositivo y dividirlo por capítulos (usando el índice del PDF si lo tiene, o los títulos); fotos guardadas sin procesar; ruta de nodos con su diseño | Subir un libro grande y ver sus capítulos separados |
+| 4a | Temario manual (crear, renombrar, ordenar, unir, dividir, borrar), enfoque por tema, preguntas escritas a mano y repaso diario simple (Hoy → Repasar; tema → Estudiar), con preparación por curso y estado por tema. **Aprobado**: 96 pruebas en verde | Escribir preguntas en un tema, estudiarlas y verlas volver en el repaso |
+| 4b | Fuentes: subir PDF y fotos por curso; texto de los PDF sacado en el dispositivo (pdf.js) y dividido en partes (índice del PDF, títulos detectados o bloques de 10 páginas); partes asignables a temas; crear temas desde los capítulos; fotos reducidas; PDF escaneados detectados; respaldo con o sin fuentes. **Hecho** (falta el visto bueno): 125 pruebas en verde. La ruta de nodos con su diseño queda para la revisión de diseño | Subir un libro grande y ver sus capítulos separados |
 | 4.5 | Verificación (sin código): límites oficiales actuales de Gemini y Groq, estimación de consultas con tus fuentes reales, y recomendación de si alcanza la capa gratis | Leer el informe y decidir el proveedor |
 | 5 | Capa de IA: tu clave en Ajustes, aviso de privacidad, temario propuesto por la IA, generar y guardar preguntas; se envía solo el fragmento necesario; fotos procesadas solo cuando lo pides; contador de consultas gratis restantes; lo generado se guarda y no se repite; avisos de límite de uso | La IA propone tu temario y crea preguntas sin gastar de más |
 | 6 | Sesión guiada: los 5 bloques con temporizador, explicar con tus palabras, calificación de la IA que puedes corregir, registro de errores, mini prueba | Hacer una sesión completa |

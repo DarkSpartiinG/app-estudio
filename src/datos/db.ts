@@ -1,10 +1,14 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { Ajuste, Curso, DatoDispositivo, Intento, Tarjeta, Tema } from './tipos.ts'
+import type { Ajuste, ArchivoFuente, Curso, DatoDispositivo, Fuente, Intento, PaginaFuente, Parte, Tarjeta, Tema } from './tipos.ts'
 
 // Base de datos del navegador (IndexedDB). Vive solo en este dispositivo.
 export const db = new Dexie('app-estudio') as Dexie & {
   cursos: EntityTable<Curso, 'id'>
   temas: EntityTable<Tema, 'id'>
+  fuentes: EntityTable<Fuente, 'id'>
+  archivos: EntityTable<ArchivoFuente, 'fuenteId'>
+  paginas: EntityTable<PaginaFuente, 'id'>
+  partes: EntityTable<Parte, 'id'>
   tarjetas: EntityTable<Tarjeta, 'id'>
   intentos: EntityTable<Intento, 'id'>
   ajustes: EntityTable<Ajuste, 'clave'>
@@ -28,8 +32,19 @@ db.version(3).stores({
   temas: 'id, cursoId',
 })
 
+// Hito 4b: fuentes. El archivo va en su propia tabla para que listar fuentes no cargue los PDF.
+db.version(4).stores({
+  fuentes: 'id, cursoId',
+  archivos: 'fuenteId',
+  paginas: 'id, fuenteId',
+  partes: 'id, fuenteId, cursoId, *temaIds',
+})
+
 // Tablas que no entran en el respaldo porque describen solo a este dispositivo.
 export const TABLAS_LOCALES = new Set(['dispositivo'])
+
+// Tablas pesadas: solo entran en el respaldo "con fuentes".
+export const TABLAS_DE_FUENTES = new Set(['archivos', 'paginas'])
 
 // Pide al navegador que no borre los datos cuando le falte espacio.
 export async function pedirAlmacenamientoPersistente(): Promise<boolean> {

@@ -21,6 +21,7 @@ import { diaDeEstudio } from '../motor/dia.ts'
 import { esNueva } from '../motor/memoria.ts'
 import { tarjetasParaEstudiarTema } from '../motor/sesion.ts'
 import { useAhora, useMedidor } from './useMedidor.ts'
+import { partesDeTema } from '../datos/fuentes.ts'
 
 const mensajeDe = (e: unknown) => (e instanceof Error ? e.message : 'No se pudo hacer. Inténtalo de nuevo.')
 
@@ -91,6 +92,8 @@ function DetalleTema({ curso, tema, tarjetas, otros }: Props) {
         </div>
       </fieldset>
 
+      <FuentesDelTema tema={tema} />
+
       <h2>Preguntas ({tarjetas.length})</h2>
       {tarjetas.map((t, i) => <FilaPregunta key={t.id} tarjeta={t} numero={i + 1} />)}
       <div className="tarjeta">
@@ -109,6 +112,37 @@ function DetalleTema({ curso, tema, tarjetas, otros }: Props) {
       {tarjetas.length >= 2 && <Dividir tema={tema} tarjetas={tarjetas} />}
       <Borrar tema={tema} cantidad={tarjetas.length} />
     </section>
+  )
+}
+
+// Las partes de fuentes asignadas a este tema: es lo que usará la IA para crear preguntas (hito 5).
+function FuentesDelTema({ tema }: { tema: TTema }) {
+  const partes = useLiveQuery(async () => {
+    const lista = await partesDeTema(tema.id)
+    const fuentes = new Map((await db.fuentes.bulkGet([...new Set(lista.map((p) => p.fuenteId))])).filter((f) => !!f).map((f) => [f!.id, f!]))
+    return lista.map((p) => ({ parte: p, fuente: fuentes.get(p.fuenteId) }))
+  }, [tema.id])
+  if (!partes) return null
+  return (
+    <>
+      <h2>Fuentes de este tema</h2>
+      {partes.length === 0 ? (
+        <p className="tenue sin-margen">
+          Ninguna todavía. Sube un PDF o una foto en la pantalla del curso y asígnale este tema; la IA usará solo eso para crear preguntas.
+        </p>
+      ) : (
+        partes.map(({ parte, fuente }) => (
+          <Link key={parte.id} to={`/cursos/${tema.cursoId}/fuentes/${parte.fuenteId}`} className="tarjeta enlace fila-parte">
+            <span>
+              <strong>{parte.titulo}</strong>
+              <br />
+              <span className="tenue">{fuente?.nombre ?? 'Fuente'}</span>
+            </span>
+            {fuente?.tipo === 'pdf' && <span className="tenue">{parte.desde === parte.hasta ? `p. ${parte.desde}` : `pp. ${parte.desde}–${parte.hasta}`}</span>}
+          </Link>
+        ))
+      )}
+    </>
   )
 }
 

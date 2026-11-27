@@ -7,6 +7,7 @@ import { diasEntre, examenesTerminados, fechaLegible, hoyISO, textoDias } from '
 import { NOMBRES_DIFICULTAD, TIPOS_ESTUDIO, type Curso as TCurso } from '../datos/tipos.ts'
 import { CursoNoEncontrado } from './FormularioCurso.tsx'
 import TemarioCurso from './TemarioCurso.tsx'
+import FuentesCurso from './FuentesCurso.tsx'
 import { useAhora, useMedidor } from './useMedidor.ts'
 import { avance } from '../motor/avance.ts'
 
@@ -77,7 +78,7 @@ function DetalleCurso({ curso }: { curso: TCurso }) {
       <TemarioCurso curso={curso} />
 
       <h2>Fuentes</h2>
-      <div className="tarjeta vacia">Aquí subirás tus PDF y fotos (hito 4b).</div>
+      <FuentesCurso curso={curso} />
 
       <Link to={`/cursos/${curso.id}/editar`} className="boton-principal">Editar curso</Link>
 

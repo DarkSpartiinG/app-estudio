@@ -1,7 +1,7 @@
 // Descargar y compartir el archivo de respaldo desde el navegador.
 
-export function descargarArchivo(texto: string, nombre: string): void {
-  const url = URL.createObjectURL(new Blob([texto], { type: 'application/json' }))
+export function descargarArchivo(contenido: string | Blob, nombre: string): void {
+  const url = URL.createObjectURL(typeof contenido === 'string' ? new Blob([contenido], { type: 'application/json' }) : contenido)
   const a = document.createElement('a')
   a.href = url
   a.download = nombre

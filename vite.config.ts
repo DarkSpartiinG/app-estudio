@@ -30,7 +30,9 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+        // mjs: el lector de PDF (pdf.js) trabaja en un archivo aparte con esa extensión.
+        globPatterns: ['**/*.{js,mjs,css,html,ico,png,svg}'],
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },
     }),
   ],

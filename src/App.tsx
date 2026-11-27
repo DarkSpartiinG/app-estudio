@@ -4,6 +4,7 @@ import Cursos from './pantallas/Cursos.tsx'
 import Curso from './pantallas/Curso.tsx'
 import FormularioCurso from './pantallas/FormularioCurso.tsx'
 import Tema from './pantallas/Tema.tsx'
+import FuenteDetalle from './pantallas/FuenteDetalle.tsx'
 import Sesion from './pantallas/Sesion.tsx'
 import Tutor from './pantallas/Tutor.tsx'
 import Agenda from './pantallas/Agenda.tsx'
@@ -40,6 +41,7 @@ export default function App() {
           <Route path="/cursos/:id" element={<Curso />} />
           <Route path="/cursos/:id/editar" element={<FormularioCurso />} />
           <Route path="/cursos/:id/temas/:temaId" element={<Tema />} />
+          <Route path="/cursos/:id/fuentes/:fuenteId" element={<FuenteDetalle />} />
           <Route path="/sesion" element={<Sesion />} />
           <Route path="/tutor" element={<Tutor />} />
           <Route path="/agenda" element={<Agenda />} />
