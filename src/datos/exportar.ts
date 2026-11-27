@@ -8,7 +8,7 @@ export function motivoError(e: unknown): string {
   const nombre = e instanceof Error || e instanceof DOMException ? e.name : ''
   const detalle = e instanceof Error || e instanceof DOMException ? e.message : String(e)
   const explicaciones: Record<string, string> = {
-    NotAllowedError: 'el sistema no dejó abrir la ventana de compartir. Vuelve a tocar el botón',
+    NotAllowedError: 'el sistema no permitió compartir el archivo. Usa Exportar mientras tanto',
     InvalidStateError: 'todavía hay abierta una ventana de compartir anterior. Ciérrala, o cierra y vuelve a abrir la app',
     DataError: 'este tipo de archivo no se puede compartir desde aquí',
     QuotaExceededError: 'no queda espacio libre en el dispositivo',

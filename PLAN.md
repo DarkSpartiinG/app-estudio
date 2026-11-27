@@ -45,6 +45,8 @@ Fecha: 27 de noviembre de 2026 · Estado: **hito 2 terminado en la laptop (guard
 - El respaldo se prepara apenas se abre Ajustes, para que Android abra la ventana de Compartir en el mismo instante del toque.
 - La fecha del último respaldo ahora usa la hora de Lima. Antes, un respaldo hecho después de las 7 p. m. aparecía con la fecha del día siguiente.
 
+**Segunda corrección: Compartir daba NotAllowedError en Android (27 de noviembre de 2026).** Causa confirmada en el código de Chrome (ShareServiceImpl.java en Android y share_service_impl.cc en la laptop): Chrome solo deja compartir algunos tipos de archivo y .json no está entre ellos. Además, `canShare()` no revisa el tipo: dice "sí" a un .json y después la ventana de compartir lo rechaza con NotAllowedError ("Permission denied"). La app confiaba en esa respuesta y mandaba el .json. Ahora siempre comparte el respaldo como **.txt con tipo text/plain**, que está permitido. Por dentro es el mismo respaldo, y la app lo importa igual.
+
 ---
 
 ## 1. Lo que entendí de SPEC.md (5 líneas)

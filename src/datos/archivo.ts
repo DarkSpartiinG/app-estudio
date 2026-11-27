@@ -11,25 +11,26 @@ export function descargarArchivo(texto: string, nombre: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
 
-// Chrome para Android no deja compartir archivos .json, pero sí .txt.
-// Por eso, si hace falta, se comparte como .txt (la app lo importa igual).
-function archivoCompartible(texto: string, nombre: string): File | undefined {
-  if (typeof navigator.canShare !== 'function') return undefined
-  const json = new File([texto], nombre, { type: 'application/json' })
-  if (navigator.canShare({ files: [json] })) return json
-  const txt = new File([texto], nombre.replace(/\.json$/, '.txt'), { type: 'text/plain' })
-  if (navigator.canShare({ files: [txt] })) return txt
-  return undefined
+// Chrome (en Android y en la laptop) solo deja compartir algunos tipos de archivo, y .json
+// no está en su lista; .txt con tipo "text/plain" sí. Revisa las dos cosas: la extensión
+// y el tipo. Ojo: navigator.canShare() NO revisa el tipo de archivo. Dice "sí" a un .json,
+// y después share() falla con NotAllowedError ("Permission denied").
+// Fuente: Chromium, ShareServiceImpl.java (Android) y share_service_impl.cc (laptop).
+// Por eso SIEMPRE se comparte como .txt. Por dentro es el mismo respaldo y la app lo importa igual.
+export function archivoParaCompartir(texto: string, nombre: string): File {
+  const base = nombre.replace(/\.json$/i, '')
+  return new File([texto], `${base}.txt`, { type: 'text/plain' })
 }
 
 export function puedeCompartirArchivos(): boolean {
-  return archivoCompartible('{}', 'prueba.json') !== undefined
+  if (typeof navigator === 'undefined' || typeof navigator.canShare !== 'function') return false
+  return navigator.canShare({ files: [archivoParaCompartir('{}', 'prueba.json')] })
 }
 
 // Devuelve true si se compartió; false si Miky cerró la ventana sin elegir.
 export async function compartirArchivo(texto: string, nombre: string): Promise<boolean> {
-  const archivo = archivoCompartible(texto, nombre)
-  if (!archivo) throw new Error('Este navegador no permite compartir archivos.')
+  const archivo = archivoParaCompartir(texto, nombre)
+  if (!puedeCompartirArchivos()) throw new Error('Este navegador no permite compartir archivos.')
   try {
     await navigator.share({ files: [archivo], title: 'Respaldo de Estudio' })
     return true

@@ -37,7 +37,7 @@ describe('Exportar y Compartir', () => {
     })
     const m = await ejecutarExportacion('compartir', '{}', 'r.json', dep)
     expect(m?.tipo).toBe('error')
-    expect(m?.texto).toMatch(/^No se pudo compartir el respaldo: el sistema no dejó abrir/)
+    expect(m?.texto).toMatch(/^No se pudo compartir el respaldo: el sistema no permitió compartir/)
     expect(m?.texto).toContain('(NotAllowedError)')
     expect(dep.marcar).not.toHaveBeenCalled()
   })
