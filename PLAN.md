@@ -1,0 +1,122 @@
+# Plan de la versión 1: app personal de estudio
+
+Fecha: 27 de noviembre de 2026 · Estado: **hito 0 aprobado; hito 1 en curso**. Git 2.56.1 ya está instalado.
+
+---
+
+## 0. Decisiones de Miky (27 de noviembre de 2026)
+
+- **Publicación:** GitHub Pages. *Pendiente: ¿tiene cuenta de GitHub?*
+- **Envío de apuntes a un proveedor gratis:** *pendiente: ¿acepta o no?* Miky no subirá datos personales. *Pendiente: ¿tiene cuenta de Google?*
+- **Historial de versiones:** sí, se activa git. Git no está instalado en la laptop; hay que instalarlo primero. Node.js v26 ya está instalado.
+- **Tamaño de las fuentes:** varía mucho. Algunos cursos tienen pocas páginas y otros son libros de ciencias de cientos de páginas. Hay muchas fotos: capturas, diapositivas y páginas de libros, no solo apuntes a mano.
+- **Diseño pedido para fuentes grandes:**
+  - Sacar el texto de los PDF en el propio dispositivo, sin IA.
+  - Dividirlo por capítulos o temas, y mandar a la IA solo el fragmento necesario.
+  - Procesar las fotos solo cuando Miky lo pida.
+  - Mostrar cuántas consultas gratis quedan.
+  - Guardar lo ya generado para no repetir consultas.
+- **Antes del hito 5:** verificar en las páginas oficiales los límites actuales de Gemini y Groq, estimar el gasto con fuentes de este tamaño y decir si alcanza la capa gratis o qué opciones hay.
+- **Resto de preguntas (3 a 10 y 12):** Miky las responde al llegar al hito correspondiente.
+- **Hito 0 aprobado (27 de noviembre de 2026).** El diseño visual (colores, íconos, tarjetas, ruta de nodos) se revisa más adelante con Miky; por ahora queda el tema oscuro básico.
+- **Proveedor de IA y cuenta de Google:** Miky responde en el hito 5.
+
+---
+
+## 1. Lo que entendí de SPEC.md (5 líneas)
+
+1. Quieres una app que cada día te diga qué estudiar y te dé un primer paso pequeño, para que no tengas que decidir nada y no te trabes por miedo o aburrimiento.
+2. Preparas cada curso una sola vez: subes tus fuentes, la IA propone un temario y tú lo editas. Después repites un ciclo diario: repaso corto de todos los cursos, estudio guiado de 2 cursos principales y una mini prueba sin mirar.
+3. El resultado de la mini prueba hace dos cosas: decide cuándo vuelves a repasar cada tema (con el método FSRS) y te da tu tiempo de ocio con un temporizador.
+4. La IA hace de tutor (responde citando tus fuentes y tiene un modo de preguntas guiadas) y de agente (crea preguntas, califica tus explicaciones y arma el plan). Tú puedes corregir sus notas.
+5. Todo queda guardado en tu celular o laptop y funciona sin internet, salvo la IA. Tu avance se mide por lo que recuerdas hoy, no por las tareas que marcaste.
+
+---
+
+## 2. Lo que encontré al revisar
+
+Esto es solo un primer vistazo. Antes de elegir proveedor lo confirmo en las páginas oficiales.
+
+**Librería `ts-fsrs`:** su licencia es MIT, así que la podemos usar sin problema. La versión más nueva que vi es la 5.4.1 y necesita Node.js 20 o más. Node.js es un programa que vas a instalar en tu laptop para construir la app. Confirmo la versión exacta cuando la instale.
+
+**Proveedores de IA gratis.** Las cifras vienen de blogs y no de las páginas oficiales, así que no son definitivas:
+
+| Proveedor | Límite gratis reportado | Lee PDF e imágenes | Lo malo |
+|---|---|---|---|
+| **Google Gemini** | Bajó mucho en 2026: unas 20 consultas al día en el modelo "Flash" y unas 500 en el "Flash-Lite" | Sí, directamente | En la capa gratis, Google puede usar lo que envías para mejorar sus productos |
+| **Groq** | Unas 1.000 consultas al día por modelo | No (solo texto) | Las imágenes de tus apuntes tendrían que pasar a texto antes |
+| **OpenRouter** | 50 al día (1.000 si compras una vez 10 dólares de crédito) | Depende del modelo | La lista de modelos gratis cambia seguido |
+| **Mistral** | Información contradictoria | — | Lo descarto hasta poder confirmarlo |
+
+**Lo que te recomiendo por ahora:** usar Gemini Flash-Lite como proveedor principal, porque lee directamente tus PDF y fotos de apuntes, y dejar Groq como respaldo para el chat del tutor. Como la app permite cambiar de proveedor, puedes pasar de uno a otro desde Ajustes.
+
+Además, la app se va a cuidar de no gastar consultas de más. Va a generar muchas preguntas de una sola vez y guardarlas, y el reparto de cursos de cada día lo va a calcular la propia app, sin IA (ver la pregunta 6).
+
+---
+
+## 3. Preguntas (de más a menos importante)
+
+1. **¿Cómo llega la app a tu celular?** Para instalarla en Android, la app tiene que estar publicada en internet en una dirección segura (https). Lo más simple y gratis es GitHub Pages. Para eso necesitas una cuenta de GitHub, que también es gratis. Se publica solo el programa: tus datos se quedan en tus dispositivos. ¿Te parece bien, o prefieres otra opción?
+2. **¿Aceptas que tus apuntes se envíen a un proveedor gratis que puede usarlos para entrenar su IA?** Si no lo aceptas, hay que buscar un proveedor de pago o uno que no los use. Y aparte: ¿tienes cuenta de Google, para sacar la clave de Gemini?
+3. **¿Cómo son tus fuentes?** Más o menos cuántas páginas de PDF tiene un curso y si hay muchas fotos de apuntes escritos a mano. Esto define si nos alcanza la capa gratis.
+4. **¿Qué necesitas para ganarte el ocio?** ¿Basta con terminar la sesión, o además hay que sacar una nota mínima en la mini prueba (por ejemplo, 60%)?
+5. **¿Cuántos días sin estudiar cuentan como "atraso"?** Te propongo 3 días. Desde ahí la app arma un plan reducido en vez de mostrarte una pila de repasos.
+6. **¿Puede la app calcular sola cuáles son los 2 cursos del día?** La especificación dice que lo hace la IA. Yo propongo que la app lo calcule con una fórmula fija: fecha de examen, temas débiles, dificultad y el tiempo que quieres darle. Así funciona sin internet y sin gastar consultas, y la IA solo te explica por qué eligió esos cursos. ¿Estás de acuerdo?
+7. **¿Qué pasa cerca de un examen?** Te propongo que desde 14 días antes la meta de recuerdo de ese curso suba poco a poco del 90% al 95%. ¿Te parece?
+8. **¿Qué días tienes carga pesada?** ¿Los marcas tú por día de la semana (por ejemplo, lunes y miércoles pesados)?
+9. **¿Confirmas el tono de la IA?** El propuesto es "directo y cercano, exigente sin regañar".
+10. **¿Cómo se calcula tu avance en un tema?** Propongo esto: cada pregunta y ejercicio lleva su propio registro de memoria. El porcentaje de un tema es cuánto recuerdas hoy, en promedio, de sus preguntas. Mientras no tenga preguntas, el tema cuenta como "nuevo". ¿Lo entiendes así?
+11. **¿Activamos el historial de versiones?** Es una herramienta llamada git: guarda una copia de cada cambio en tu laptop, para volver atrás si algo se rompe. No sube nada a internet si no lo pedimos. Te recomiendo activarla.
+12. **Sincronizar celular y laptop:** en la versión 1 solo habrá respaldo por archivo (exportas en uno e importas en el otro). Las opciones en la nube te las presento por separado más adelante, sin hacer nada. ¿De acuerdo?
+
+**Para empezar el hito 0 basta con que respondas las preguntas 1, 2 y 11.** Las demás pueden esperar al hito en que se usan.
+
+---
+
+## 4. Plan por hitos
+
+### Herramientas propuestas y por qué
+
+- **React + TypeScript + Vite:** la base para construir las pantallas. Es muy usada, tiene mucha documentación y avisa de errores antes de que lleguen a la app.
+- **vite-plugin-pwa:** hace que la app se pueda instalar y funcione sin internet.
+- **Dexie:** facilita guardar los datos en el navegador (IndexedDB) y exportarlos o importarlos en un archivo.
+- **ts-fsrs:** el motor de repaso que ya decidiste.
+- **pdf.js:** saca el texto de tus PDF dentro de tu dispositivo, así la IA recibe menos datos.
+- **Vitest:** para las pruebas automáticas del motor.
+- **Node.js:** lo instalas una sola vez en tu laptop para construir la app. Te guío paso a paso.
+
+### Cómo se organiza el código
+
+- Las pantallas (Hoy, Cursos, Curso, Sesión, Tutor, Agenda, Ajustes) van separadas de la lógica.
+- La lógica son el motor de repaso, el plan del día, la agenda y el archivo .ics.
+- Aparte va la "capa de IA", con un conector por proveedor, y aparte el guardado de datos.
+
+### Hitos, en orden
+
+Después de cada uno te explico cómo probarlo y espero tu visto bueno.
+
+| # | Hito | Qué podrás probar |
+|---|---|---|
+| 0 | Preparación: instalar Node, crear el proyecto, tema oscuro y las 7 pantallas vacías con su menú | Abrir la app en tu laptop y moverte entre pantallas |
+| 1 | Publicarla e instalarla en el celular (según lo que respondas en la pregunta 1) | Instalarla en tu Android y abrirla sin internet |
+| 2 | Cursos y ajustes: crear y editar cursos, modo mantenimiento, exportar e importar respaldo | Crear un curso, exportarlo y recuperarlo |
+| 3 | Motor de repaso con sus pruebas automáticas: tema nuevo, repaso bien y mal respondido, atraso de varios días, tope diario, mantenimiento y meta por curso | Ver las pruebas pasar en verde |
+| 4 | Fuentes y temario: subir PDF e imágenes; sacar el texto de los PDF en el dispositivo y dividirlo por capítulos (usando el índice del PDF si lo tiene, o los títulos); fotos guardadas sin procesar; temario manual (renombrar, ordenar, unir, dividir, borrar); enfoque por tema; ruta de nodos | Subir un libro grande, ver sus capítulos separados y armar el temario a mano |
+| 4.5 | Verificación (sin código): límites oficiales actuales de Gemini y Groq, estimación de consultas con tus fuentes reales, y recomendación de si alcanza la capa gratis | Leer el informe y decidir el proveedor |
+| 5 | Capa de IA: tu clave en Ajustes, aviso de privacidad, temario propuesto por la IA, generar y guardar preguntas; se envía solo el fragmento necesario; fotos procesadas solo cuando lo pides; contador de consultas gratis restantes; lo generado se guarda y no se repite; avisos de límite de uso | La IA propone tu temario y crea preguntas sin gastar de más |
+| 6 | Sesión guiada: los 5 bloques con temporizador, explicar con tus palabras, calificación de la IA que puedes corregir, registro de errores, mini prueba | Hacer una sesión completa |
+| 7 | Pantalla Hoy: cola de repaso de todos los cursos con tope, los 2 cursos del día, primer paso pequeño, racha, plan reducido si te atrasas | Abrir la app y empezar en menos de 1 minuto |
+| 8 | Tutor: chat que cita tus fuentes, explicar de nuevo o a otro nivel, modo socrático por tema | Hacerle preguntas sobre tus apuntes |
+| 9 | Agenda: horario de clases, horas por día, plan de la semana, exportar .ics | Importar el archivo a Google Calendar |
+| 10 | Premio de ocio: temporizador con aviso al terminar | Ganar ocio y que la app te avise cuando se acaba |
+| 11 | Cierre: revisar que todo funcione sin internet, el README en español y repasar los 6 criterios de éxito contigo | La versión 1 completa en tu celular y tu laptop |
+
+No voy a agregar nada de la V2 o la V3. Si se me ocurre algo útil fuera del alcance, primero te lo propongo.
+
+---
+
+## Fuentes de la revisión
+
+- [ts-fsrs en GitHub](https://github.com/remnoteio/ts-fsrs) · [ts-fsrs en npm](https://npmjs.com/package/ts-fsrs) · [README de ts-fsrs 5.4.1](https://cdn.jsdelivr.net/npm/ts-fsrs@5.4.1/README.md) · [Snyk: ts-fsrs](https://security.snyk.io/package/npm/ts-fsrs/5.4.0)
+- [Límites gratuitos de Gemini (aifreeapi)](https://www.aifreeapi.com/en/posts/google-gemini-api-free-tier) · [Gemini: 20 consultas al día (imisofts)](https://imisofts.com/blog/gemini-api-free-tier-limits/) · [Gemini en 2026 (klymentiev)](https://klymentiev.com/blog/gemini-api-free-tier)
+- [Comparativa de OpenRouter](https://openrouter.ai/blog/tutorials/free-llm-apis-compared/) · [Capas gratuitas en octubre de 2026 (DEV)](https://dev.to/tariqnasser/free-llm-api-tiers-in-october-2026-whats-left-and-how-i-chain-them-227l) · [Límites en noviembre de 2026 (plugsky)](https://plugsky.com/free-llm-api) · [Capas gratuitas (gravity.fast)](https://gravity.fast/data/free-llm-api-tiers/)
