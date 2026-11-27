@@ -160,6 +160,11 @@ export type Tarjeta = {
   memoria: Memoria
   aplazadaHasta?: string // día de estudio: no entró en el tope y se movió sin tocar su memoria
   creado: string
+  // Hito 5: las preguntas de la IA llegan "por revisar" y no entran al repaso hasta aprobarlas.
+  // Sin este campo, la pregunta ya está aprobada (las escritas a mano no lo llevan).
+  revision?: 'pendiente'
+  // De qué fuente y qué páginas salió (para citarla).
+  origenFuente?: { fuenteId: string; parteId: string; desde: number; hasta: number }
 }
 
 // Datos que se guardan por intento (SPEC.md).
@@ -180,10 +185,53 @@ export type Intento = {
 }
 
 // Ajustes generales que viajan en el respaldo.
-export type Ajuste = { clave: 'topeMinutos'; valor: number }
+// Ajustes generales que viajan en el respaldo. Gasto: tipo de cambio y topes en soles.
+export type Ajuste = { clave: 'topeMinutos' | 'tipoCambio' | 'topeSolesDia' | 'topeSolesMes'; valor: number }
 
 // Datos propios de este dispositivo. No viajan en el respaldo.
+//   modoIA: 'auto' (el más barato que funcione) o el id de un proveedor fijo.
+//   pagoConfirmado: el día de estudio en que Miky aceptó gastar dinero real.
 export type DatoDispositivo = {
-  clave: 'ultimoRespaldo'
+  clave: 'ultimoRespaldo' | 'modoIA' | 'pagoConfirmado'
   valor: string
+}
+
+// ---- IA (hito 5) ----
+
+// Configuración de un proveedor en ESTE dispositivo. La clave nunca viaja en el respaldo.
+export type ConfigProveedor = {
+  id: 'groq' | 'gemini' | 'claude'
+  clave: string
+  modelo: string
+  dePago: boolean // si la cuenta tiene forma de pago (Claude: siempre)
+  apto: boolean | null // pasó la prueba de calidad (null = todavía no se probó)
+  agotadoHasta?: string // se acabó lo gratis: no se usa hasta esta fecha y hora (ISO)
+  guardado: string
+}
+
+// Una consulta hecha a la IA, para el contador de gasto.
+export type Consumo = {
+  id: string
+  fecha: string
+  dia: string // día de estudio
+  proveedor: 'groq' | 'gemini' | 'claude'
+  modelo: string
+  tarea: 'preguntas' | 'calificar' | 'tutor' | 'prueba'
+  entrada: number // tokens
+  salida: number
+  dePago: boolean
+  costoUSD: number
+}
+
+// Lo que ya se generó, para no repetir consultas: un trozo de una parte, para un tema.
+export type Generacion = {
+  id: string
+  temaId: string
+  parteId: string
+  trozo: number // si la parte era larga, se dividió en trozos (0, 1, 2...)
+  desde: number
+  hasta: number
+  fecha: string
+  preguntas: number
+  proveedor: 'groq' | 'gemini' | 'claude'
 }

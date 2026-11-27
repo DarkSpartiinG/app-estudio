@@ -36,7 +36,8 @@ const diaQueToca = (t: Tarjeta) => diaDeEstudio(new Date(t.memoria.dueAt))
 export function armarCola(d: DatosCola): ColaDelDia {
   const dia = diaDeEstudio(d.ahora)
   const cursos = new Map(d.cursos.map((c) => [c.id, c]))
-  const tarjetas = d.tarjetas.filter((t) => cursos.has(t.cursoId) && !esNueva(t.memoria))
+  // Las preguntas de la IA "por revisar" no entran al repaso hasta que Miky las apruebe.
+  const tarjetas = d.tarjetas.filter((t) => cursos.has(t.cursoId) && !esNueva(t.memoria) && t.revision !== 'pendiente')
 
   // Atraso (preguntas 1 y 2).
   const diasSinEstudiar = d.ultimoDiaEstudio ? Math.max(0, diasEntre(d.ultimoDiaEstudio, dia) - 1) : null

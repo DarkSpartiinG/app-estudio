@@ -10,7 +10,7 @@ import type { ColaDelDia } from '../motor/cola.ts'
 export default function Hoy() {
   const [cola, setCola] = useState<ColaDelDia>()
   const [error, setError] = useState('')
-  const nuevas = useLiveQuery(() => db.tarjetas.filter((t) => t.memoria.lastReviewAt === null).count())
+  const nuevas = useLiveQuery(() => db.tarjetas.filter((t) => t.memoria.lastReviewAt === null && t.revision !== 'pendiente').count())
   const hayCursos = useLiveQuery(async () => (await db.cursos.count()) > 0)
 
   useEffect(() => {

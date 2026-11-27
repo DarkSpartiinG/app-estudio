@@ -18,6 +18,7 @@ import {
   type Respaldo,
 } from '../datos/respaldo.ts'
 import AjusteTope from './AjusteTope.tsx'
+import AjustesIA from './AjustesIA.tsx'
 import { tamanoLegible } from '../fuentes/navegador.ts'
 
 export default function Ajustes() {
@@ -208,9 +209,12 @@ export default function Ajustes() {
       <h2>Repaso diario</h2>
       <AjusteTope />
 
+      <h2>Inteligencia artificial</h2>
+      <AjustesIA />
+
       <h2>Más ajustes</h2>
       <div className="tarjeta vacia">
-        La meta de recuerdo se cambia dentro de cada curso. El premio de ocio, el tono y la clave de la IA llegan en sus hitos.
+        La meta de recuerdo se cambia dentro de cada curso. El tono de la IA es "directo y cercano, exigente sin regañar". El premio de ocio llega en su hito.
       </div>
     </section>
   )

@@ -19,7 +19,9 @@ export type Avance = {
 
 // Pregunta 12. El porcentaje es el promedio de cuánto recuerdas HOY cada tarjeta.
 // Una tarjeta que nunca repasaste cuenta como 0: todavía no la sabes.
-export function avance(tarjetas: Tarjeta[], curso: Curso, ahora: Date, recuerdoDe: MedidorRecuerdo): Avance {
+// Las preguntas de la IA "por revisar" todavía no cuentan.
+export function avance(todas: Tarjeta[], curso: Curso, ahora: Date, recuerdoDe: MedidorRecuerdo): Avance {
+  const tarjetas = todas.filter((t) => t.revision !== 'pendiente')
   const repasadas = tarjetas.filter((t) => !esNueva(t.memoria))
   if (repasadas.length === 0) return { estado: 'nuevo', porcentaje: null }
 

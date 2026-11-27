@@ -1,5 +1,19 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { Ajuste, ArchivoFuente, Curso, DatoDispositivo, Fuente, Intento, PaginaFuente, Parte, Tarjeta, Tema } from './tipos.ts'
+import type {
+  Ajuste,
+  ArchivoFuente,
+  ConfigProveedor,
+  Consumo,
+  Curso,
+  DatoDispositivo,
+  Fuente,
+  Generacion,
+  Intento,
+  PaginaFuente,
+  Parte,
+  Tarjeta,
+  Tema,
+} from './tipos.ts'
 
 // Base de datos del navegador (IndexedDB). Vive solo en este dispositivo.
 export const db = new Dexie('app-estudio') as Dexie & {
@@ -13,6 +27,9 @@ export const db = new Dexie('app-estudio') as Dexie & {
   intentos: EntityTable<Intento, 'id'>
   ajustes: EntityTable<Ajuste, 'clave'>
   dispositivo: EntityTable<DatoDispositivo, 'clave'>
+  proveedores: EntityTable<ConfigProveedor, 'id'>
+  consumos: EntityTable<Consumo, 'id'>
+  generaciones: EntityTable<Generacion, 'id'>
 }
 
 db.version(1).stores({
@@ -40,8 +57,15 @@ db.version(4).stores({
   partes: 'id, fuenteId, cursoId, *temaIds',
 })
 
+// Hito 5: IA. "proveedores" guarda las claves: es local y NUNCA entra en el respaldo.
+db.version(5).stores({
+  proveedores: 'id',
+  consumos: 'id, dia',
+  generaciones: 'id, temaId, parteId',
+})
+
 // Tablas que no entran en el respaldo porque describen solo a este dispositivo.
-export const TABLAS_LOCALES = new Set(['dispositivo'])
+export const TABLAS_LOCALES = new Set(['dispositivo', 'proveedores'])
 
 // Tablas pesadas: solo entran en el respaldo "con fuentes".
 export const TABLAS_DE_FUENTES = new Set(['archivos', 'paginas'])

@@ -48,8 +48,9 @@ export function terminada(s: Sesion): boolean {
 
 // Qué estudiar al entrar a un tema: primero lo que ya le tocaba repaso (lo más débil primero),
 // después las preguntas nuevas en el orden en que las escribiste.
-export function tarjetasParaEstudiarTema(tarjetas: Tarjeta[], ahora: Date, recuerdoDe: MedidorRecuerdo): Tarjeta[] {
+export function tarjetasParaEstudiarTema(todas: Tarjeta[], ahora: Date, recuerdoDe: MedidorRecuerdo): Tarjeta[] {
   const dia = diaDeEstudio(ahora)
+  const tarjetas = todas.filter((t) => t.revision !== 'pendiente') // las "por revisar" esperan
   const vencidas = tarjetas
     .filter((t) => !esNueva(t.memoria) && diaDeEstudio(new Date(t.memoria.dueAt)) <= dia)
     .sort((a, b) => (recuerdoDe(a.memoria, ahora) ?? 0) - (recuerdoDe(b.memoria, ahora) ?? 0) || a.id.localeCompare(b.id))

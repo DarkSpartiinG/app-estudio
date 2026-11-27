@@ -1,6 +1,6 @@
 # Plan de la versión 1: app personal de estudio
 
-Fecha: 27 de noviembre de 2026 · Estado: **hito 4b publicado, pendiente de la prueba de Miky en el celular. Hito 4.5 (informe de proveedores de IA) hecho, esperando decisiones de Miky para el hito 5**. App en https://darkspartiing.github.io/app-estudio/.
+Fecha: 27 de noviembre de 2026 · Estado: **hito 5, parte 1 (sin claves) terminada en la laptop, guardada en git y sin publicar.** Falta la parte 2, con las claves de Miky. El hito 4b sigue pendiente de la prueba en el celular. App en https://darkspartiing.github.io/app-estudio/.
 
 ---
 
@@ -80,6 +80,33 @@ Miky preguntó si convenía adelantar una sesión simple para empezar a usar la 
 - El resto del plan sigue igual (4.5, 5, 6...).
 
 Por qué: la necesidad número 1 es arrancar sin fricción; el motor ya está listo; el historial real empieza a acumularse antes; y nada se tira después, porque el temario manual ya era del hito 4 y el hito 6 se construye encima.
+
+### Decisiones del hito 5: capa de IA (27 de noviembre de 2026)
+
+Miky aceptó las recomendaciones 1 a 8 del hito 4.5, con estos cambios:
+- **Capa de IA intercambiable:** en Ajustes se elige el proveedor (Groq, Gemini o Claude Haiku 5.5) y se puede cambiar cuando quiera.
+- **Por defecto, el más barato que funcione bien:** primero lo gratis y después el de pago más barato. "Funciona bien" significa que pasó una prueba de calidad: 3 preguntas sobre un texto corto, que Miky aprueba o rechaza.
+- **Gasto estimado en soles,** por día y por mes, con tipo de cambio editable (3,40 por defecto). Hay un aviso antes de la primera consulta pagada de cada día y topes de gasto. Los topes por defecto los puso Claude: S/ 1 por día y S/ 5 por mes; se cambian en Ajustes.
+- **Las cuentas y claves las crea Miky** cuando lleguemos a probar, y manda las capturas de los límites.
+
+**Hecho sin claves (parte 1):**
+- Conectores de Groq (llamada directa, compatible con OpenAI), Gemini (llamada directa) y Claude (SDK oficial `@anthropic-ai/sdk` 1.8.0, Apache-2.0, fijada a esa versión porque tenía 17 días; desde el navegador, con esfuerzo "low").
+- Reglas para elegir proveedor y para gastar.
+- Gasto estimado y topes.
+- Preguntas "por revisar", con su fuente y páginas, que no entran al repaso hasta aprobarlas.
+- Lo ya generado queda registrado y no se repite sin querer.
+- Pantallas de Ajustes, Crear preguntas con IA y Por revisar.
+- 40 pruebas nuevas, sin llamar a internet.
+
+**Seguridad:** las claves se guardan solo en el dispositivo, en la tabla `proveedores`, que no entra en el respaldo (hay una prueba que lo verifica). Al pedir preguntas, el texto de las fuentes se le entrega a la IA como material de estudio, no como instrucciones.
+
+**Falta, con las claves de Miky (parte 2):**
+1. Comprobar que Groq y Gemini aceptan llamadas directas desde la app.
+2. Hacer la prueba de calidad de cada proveedor.
+3. Generar preguntas reales.
+4. Cargar en la app los límites gratis que se vean en las capturas.
+
+**Todavía no:** preguntas desde fotos (necesita Gemini o Claude con clave), calificar explicaciones (hito 6) y el tutor (hito 8). Gemini 4 Hydrogen no se ofrece por ahora, porque no encontré su precio de pago.
 
 ### Hito 4.5: informe de proveedores de IA (27 de noviembre de 2026)
 

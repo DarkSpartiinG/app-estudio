@@ -22,6 +22,7 @@ import { esNueva } from '../motor/memoria.ts'
 import { tarjetasParaEstudiarTema } from '../motor/sesion.ts'
 import { useAhora, useMedidor } from './useMedidor.ts'
 import { partesDeTema } from '../datos/fuentes.ts'
+import { CrearConIA, PorRevisar } from './PreguntasIA.tsx'
 
 const mensajeDe = (e: unknown) => (e instanceof Error ? e.message : 'No se pudo hacer. Inténtalo de nuevo.')
 
@@ -48,7 +49,10 @@ export default function Tema() {
 
 type Props = { curso: Curso; tema: TTema; tarjetas: Tarjeta[]; otros: TTema[] }
 
-function DetalleTema({ curso, tema, tarjetas, otros }: Props) {
+function DetalleTema({ curso, tema, tarjetas: todas, otros }: Props) {
+  // Las preguntas de la IA "por revisar" van en su propia sección; las demás son las aprobadas.
+  const tarjetas = todas.filter((t) => t.revision !== 'pendiente')
+  const porRevisar = todas.filter((t) => t.revision === 'pendiente')
   const recuerdoDe = useMedidor()
   const ahora = useAhora()
   const a = recuerdoDe ? avance(tarjetas, curso, ahora, recuerdoDe) : undefined
@@ -93,6 +97,8 @@ function DetalleTema({ curso, tema, tarjetas, otros }: Props) {
       </fieldset>
 
       <FuentesDelTema tema={tema} />
+      <CrearConIA tema={tema} />
+      <PorRevisar tarjetas={porRevisar} temaId={tema.id} />
 
       <h2>Preguntas ({tarjetas.length})</h2>
       {tarjetas.map((t, i) => <FilaPregunta key={t.id} tarjeta={t} numero={i + 1} />)}
