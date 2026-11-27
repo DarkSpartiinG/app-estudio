@@ -1,6 +1,6 @@
 # Plan de la versión 1: app personal de estudio
 
-Fecha: 27 de noviembre de 2026 · Estado: **hito 4b terminado en la laptop (guardado en git, sin publicar), esperando prueba y visto bueno de Miky**. App publicada (hito 4a aprobado) en https://darkspartiing.github.io/app-estudio/.
+Fecha: 27 de noviembre de 2026 · Estado: **hito 4b publicado, pendiente de la prueba de Miky en el celular. Hito 4.5 (informe de proveedores de IA) hecho, esperando decisiones de Miky para el hito 5**. App en https://darkspartiing.github.io/app-estudio/.
 
 ---
 
@@ -80,6 +80,34 @@ Miky preguntó si convenía adelantar una sesión simple para empezar a usar la 
 - El resto del plan sigue igual (4.5, 5, 6...).
 
 Por qué: la necesidad número 1 es arrancar sin fricción; el motor ya está listo; el historial real empieza a acumularse antes; y nada se tira después, porque el temario manual ya era del hito 4 y el hito 6 se construye encima.
+
+### Hito 4.5: informe de proveedores de IA (27 de noviembre de 2026)
+
+Fuentes oficiales consultadas: documentación de la API de Gemini (ai.google.dev, que ahora redirige a aistudio.google.com/docs: límites, precios, condiciones vigentes desde el 23 de marzo de 2026, modelos y países) y de Groq (console.groq.com/docs: límites, modelos, imágenes, "Your Data" y el contrato de servicio modificado el 22 de junio de 2026).
+
+**Lo más importante: ninguno publica los números exactos de su capa gratis en la documentación.** Los dos dicen que se ven dentro de la consola de cada cuenta (Google AI Studio y la página de límites de Groq). Las cifras de blogs que se citaron en la sección 2 no están confirmadas.
+
+| | Google Gemini (gratis) | Groq (gratis) |
+|---|---|---|
+| Modelos gratis actuales | `gemini-4-hydrogen`, `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite` | `openai/gpt-oss-120b`, `openai/gpt-oss-20b` (y `qwen/qwen3.8-27b`, en prueba) |
+| Límites gratis | Solo se ven en AI Studio. Se reinician a medianoche de California (2 a. m. o 3 a. m. en Lima) | Solo se ven en la consola. La tabla de la documentación (8K tokens por minuto, 200K por día, 1K consultas por día) dice ser del plan de pago y no coincide con la página de modelos |
+| Cuánto texto entra de una vez | 1 millón de tokens (Hydrogen): un capítulo entero entra | 131 mil tokens: entra una sección, y a veces un capítulo |
+| Fotos | Sí (Hydrogen acepta imágenes y PDF) | Solo `qwen3.8-27b`, en prueba, con un máximo de 3 imágenes por consulta |
+| ¿Usa lo que envías? | **Sí, en la capa gratis:** lo usa para mejorar sus productos y lo pueden leer personas. Pide no enviar información sensible ni personal. Pagando, deja de usarlo | **No:** su contrato dice que no puede usar tus textos para entrenar modelos. Por defecto no guarda lo que envías; solo puede guardarlo hasta 30 días si investiga fallas o abusos. Se puede desactivar del todo ("Zero Data Retention") |
+| Condiciones | Hay que tener 18 años o más; dice ser "para desarrolladores con fines profesionales o comerciales, no para consumidores"; Perú está en la lista de países | No encontré restricciones parecidas en lo que leí |
+| Si se acaba lo gratis (por millón de tokens) | `gemini-3.5-flash-lite`: US$ 0,30 de entrada y 2,50 de salida | `gpt-oss-20b`: US$ 0,075 y 0,30 · `gpt-oss-120b`: US$ 0,15 y 0,60 |
+| Llamar desde la app (sin servidor) | La guía dice no poner claves dentro del código de apps públicas. En esta app no va en el código: la escribe Miky y se queda en su dispositivo. No encontré nada sobre llamar desde el navegador: hay que probarlo con una clave real | No encontré nada: hay que probarlo con una clave real |
+
+**Estimación con los libros de prueba** (unos 1200 páginas y 3,8 millones de letras cada uno, que son aproximadamente 1 millón de tokens):
+- Preguntas para **un libro entero**, sección por sección (unas 200 consultas): alrededor de 1,1 millones de tokens de entrada y 0,3 de salida. Si hubiera que pagar, saldría unos **US$ 0,35 con Groq** (`gpt-oss-120b`) o **US$ 1,10 con Gemini Flash-Lite**.
+- **Un día normal** (preguntas de 1 a 2 temas, calificar unas 10 explicaciones y unas 15 preguntas al tutor): de 30 a 40 consultas y de 200 mil a 250 mil tokens. Ojo: si la capa gratis de Groq fuera de 200 mil tokens por día y por modelo, un día intenso llegaría justo; se puede repartir entre sus dos modelos.
+
+**Recomendación de Claude:** **Groq como proveedor principal**, para todo lo que es texto: generar preguntas, calificar explicaciones y el tutor. **Gemini solo para las fotos y los PDF escaneados**, cuando Miky lo pida. Motivos:
+1. La app ya saca el texto de los PDF digitales, así que no hace falta que la IA lea PDF.
+2. Groq no usa los textos para entrenar; la capa gratis de Gemini sí, y además pueden leerlos personas.
+3. Si se acaba lo gratis, Groq cuesta unos centavos de dólar por libro.
+
+La decisión final sobre si alcanza la capa gratis depende de los números que Miky vea en su consola.
 
 ### Decisiones del hito 4b: fuentes (27 de noviembre de 2026; Miky aceptó las recomendaciones 1 a 4)
 
