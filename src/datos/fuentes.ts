@@ -1,8 +1,9 @@
 import { db, nuevoId } from './db.ts'
 import { crearTema } from './temario.ts'
-import type { Fuente, Parte } from './tipos.ts'
+import type { Fuente, PaginaFuente, Parte } from './tipos.ts'
 import type { BorradorParte } from '../fuentes/estructura.ts'
 import type { ResultadoPdf } from '../fuentes/leerPdf.ts'
+import { textoUtil } from '../ia/lectura.ts'
 
 // Fuentes del curso (hito 4b). La lectura del PDF y la reducción de fotos se reciben como
 // funciones, para que este archivo no dependa del navegador y se pueda probar.
@@ -134,12 +135,17 @@ export async function crearTemasDesdePartes(parteIds: string[]): Promise<string[
   return creados
 }
 
-// Texto de una parte, página por página (para revisarlo ahora y, en el hito 5, mandarlo a la IA).
-export async function textoDeParte(parteId: string): Promise<{ numero: number; texto: string }[]> {
+// Texto de una parte, página por página: lo sacado del PDF más lo que la IA leyó de las imágenes.
+// Las páginas sin contenido (portadas, en blanco) quedan vacías y no se mandan a la IA.
+export async function textoDeParte(parteId: string): Promise<{ numero: number; texto: string; lectura?: PaginaFuente['lectura'] }[]> {
   const parte = await db.partes.get(parteId)
   if (!parte) return []
-  const ids = Array.from({ length: parte.hasta - parte.desde + 1 }, (_, i) => `${parte.fuenteId}:${parte.desde + i}`)
-  return (await db.paginas.bulkGet(ids)).filter((p) => !!p).map((p) => ({ numero: p!.numero, texto: p!.texto }))
+  return textoDePaginas(parte.fuenteId, parte.desde, parte.hasta)
+}
+
+export async function textoDePaginas(fuenteId: string, desde: number, hasta: number) {
+  const ids = Array.from({ length: hasta - desde + 1 }, (_, i) => `${fuenteId}:${desde + i}`)
+  return (await db.paginas.bulkGet(ids)).filter((p): p is PaginaFuente => !!p).map((p) => ({ numero: p.numero, texto: textoUtil(p), lectura: p.lectura }))
 }
 
 export async function archivoDeFuente(fuenteId: string): Promise<Blob | undefined> {

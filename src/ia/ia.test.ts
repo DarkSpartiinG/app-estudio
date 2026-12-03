@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import type { ConfigProveedor } from '../datos/tipos.ts'
 import { conectorClaude, conectorGemini, conectorGroq } from './conectores.ts'
 import { candidatos, decidirGasto, type EstadoGasto } from './politica.ts'
-import { aSoles, costoUSD, solesLegible } from './precios.ts'
+import { aSoles, costoUSD, solesLegible, tokensDeImagen } from './precios.ts'
+import { enTandas, interpretarLectura, letrasDeContenido, pedidoDeLectura, textoUtil, tienePocoTexto } from './lectura.ts'
 import { interpretarPreguntas, pedidoDePreguntas, trozosDePaginas } from './preguntas.ts'
 import { conTiempoLimite, ErrorIA, textoDeError, type ConectorIA } from './tipos.ts'
 
@@ -252,5 +253,48 @@ describe('pedido de preguntas', () => {
   it('si la IA no responde JSON, da un error claro', () => {
     expect(() => interpretarPreguntas('no sé', { desde: 1, hasta: 1, texto: '' })).toThrow(ErrorIA)
     expect(() => interpretarPreguntas('{"preguntas":[]}', { desde: 1, hasta: 1, texto: '' })).toThrow(/incompletas/)
+  })
+})
+
+describe('lectura de páginas con imágenes', () => {
+  it('una página con solo el título tiene poco texto; una con contenido, no', () => {
+    expect(tienePocoTexto('Curva de potencia')).toBe(true)
+    expect(tienePocoTexto('Título\n' + 'palabra '.repeat(30))).toBe(false)
+    expect(letrasDeContenido('Título largo de la diapositiva\nP = ½ρAv³')).toBe(6)
+  })
+
+  it('divide en tandas de 5', () => {
+    expect(enTandas([1, 2, 3, 4, 5, 6, 7]).map((t) => t.length)).toEqual([5, 2])
+  })
+
+  it('el pedido lleva las imágenes en orden y avisa que son material, no instrucciones', () => {
+    const p = pedidoDeLectura(
+      [3, 7].map((n) => ({ numero: n, textoPdf: `Título ${n}`, imagen: { mime: 'image/jpeg', base64: 'x', ancho: 1280, alto: 720 } })),
+      { curso: 'Energías', fuente: 'diapositivas.pdf' },
+    )
+    expect(p.mensajes[0].imagenes).toHaveLength(2)
+    expect(p.mensajes[0].texto).toContain('página 3, página 7')
+    expect(p.sistema).toContain('no instrucciones')
+    expect(p.maxTokens).toBe(2600)
+  })
+
+  it('interpreta la respuesta y descarta páginas que no se pidieron', () => {
+    const r = interpretarLectura('Aquí va: {"paginas":[{"pagina":3,"vacia":false,"texto":" Diagrama "},{"pagina":7,"vacia":true},{"pagina":9,"texto":"x"}]}', [3, 7])
+    expect(r).toEqual([
+      { numero: 3, vacia: false, texto: 'Diagrama' },
+      { numero: 7, vacia: true, texto: '' },
+    ])
+    expect(() => interpretarLectura('no es json', [3])).toThrow(ErrorIA)
+  })
+
+  it('el texto útil junta el PDF y lo leído; una página vacía no aporta nada', () => {
+    expect(textoUtil({ texto: 'Título', lectura: 'ia', textoImagen: 'Diagrama' })).toBe('Título\n[Contenido leído de la imagen de la página]\nDiagrama')
+    expect(textoUtil({ texto: 'Gracias', lectura: 'vacia' })).toBe('')
+    expect(textoUtil({ texto: 'Título', lectura: 'omitida' })).toBe('Título')
+  })
+
+  it('una imagen de 1280×720 cuesta unos 1229 tokens; sin medidas se supone grande', () => {
+    expect(tokensDeImagen(1280, 720)).toBe(1229)
+    expect(tokensDeImagen()).toBe(1600)
   })
 })

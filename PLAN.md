@@ -108,6 +108,26 @@ Miky aceptó las recomendaciones 1 a 8 del hito 4.5, con estos cambios:
 
 **Todavía no:** preguntas desde fotos (necesita Gemini o Claude con clave), calificar explicaciones (hito 6) y el tutor (hito 8). Gemini 4 Hydrogen no se ofrece por ahora, porque no encontré su precio de pago.
 
+### Hito 5b: diapositivas con imágenes, índice por IA y preguntas de comprensión (3 de diciembre de 2026)
+
+Problema que vio Miky con un PDF de 62 diapositivas: preguntas literales, la IA ve cada diapositiva suelta, "Crear temas desde los capítulos" crea temas de portadas, y muchas páginas solo tienen el título como texto (el contenido está en imágenes).
+
+Decisiones de Miky:
+1. Plan en 4 pasos aprobado: (1) leer con IA las páginas con poco texto; (2) la IA propone un índice de temas con todo el documento y Miky lo aprueba; (3) preguntas por tema con el documento completo de contexto (o un resumen en libros grandes) y que exijan razonar, aplicar y relacionar; (4) guardar todo para no pagar dos veces.
+2. Las imágenes las lee **Claude Haiku 5.5**.
+3. Antes de gastar, la lista de páginas con poco texto con **todas marcadas**; Miky desmarca las que no quiere. La app cuenta sola cuántas son y calcula el costo con esas páginas.
+4. Índice por IA solo hasta unas 150 páginas; los libros grandes siguen con los capítulos del PDF.
+5. Se borran solo las preguntas "por revisar" que ya existen; las aprobadas no se tocan.
+
+**Parte 1, hecha (sin publicar):** "Páginas con poco texto" en la pantalla de cada PDF.
+- Poco texto = menos de 150 letras sin contar la primera línea (el título).
+- Las páginas se dibujan como imagen en el celular (lado mayor 1280 px, unos 1229 tokens en 16:9). Las que están casi en blanco se descartan gratis.
+- Lista con miniaturas, todas marcadas; las desmarcadas quedan "omitidas" y usan solo su texto del PDF. Se revisan de a 60.
+- Costo estimado y máximo, con las medidas reales de cada imagen, comparado con los topes del día y del mes. El toque en "Leer" es la aprobación de ese gasto (no cuenta como el "sí" del día para otras consultas) y los topes se revisan antes de cada consulta.
+- Claude las lee de 5 en 5 (cada respuesta entra en el límite de 60 s y la consulta queda muy por debajo de 100 mil tokens). Marca como "sin contenido" las portadas y similares. Cada tanda se guarda al llegar; si algo falla, lo leído queda y el resto vuelve a la lista.
+- Lo leído se suma al texto de la página: se ve en "Ver el texto" y ya lo usan las preguntas. Las páginas sin contenido no se mandan a la IA.
+- Si se usa "Volver a leer el PDF", se pierde lo leído de las imágenes.
+
 ### Hito 4.5: informe de proveedores de IA (27 de noviembre de 2026)
 
 Fuentes oficiales consultadas: documentación de la API de Gemini (ai.google.dev, que ahora redirige a aistudio.google.com/docs: límites, precios, condiciones vigentes desde el 23 de marzo de 2026, modelos y países) y de Groq (console.groq.com/docs: límites, modelos, imágenes, "Your Data" y el contrato de servicio modificado el 22 de junio de 2026).

@@ -3,19 +3,80 @@ import { leerPdf, type DocumentoPdf, type ResultadoPdf } from './leerPdf.ts'
 // Piezas que solo funcionan en el navegador: abrir el PDF con pdf.js y reducir fotos.
 // pdf.js se carga solo cuando hace falta (al subir un PDF), para que la app abra rápido.
 
-export async function leerPdfEnNavegador(archivo: Blob, alAvanzar?: (hechas: number, total: number) => void): Promise<ResultadoPdf> {
+async function abrirPdf(archivo: Blob) {
   const [pdfjs, { default: urlTrabajador }] = await Promise.all([
     import('pdfjs-dist'),
     import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
   ])
   pdfjs.GlobalWorkerOptions.workerSrc = urlTrabajador
-  const tarea = pdfjs.getDocument({ data: new Uint8Array(await archivo.arrayBuffer()), verbosity: 0 })
-  const doc = await tarea.promise
+  return pdfjs.getDocument({ data: new Uint8Array(await archivo.arrayBuffer()), verbosity: 0 })
+}
+
+export async function leerPdfEnNavegador(archivo: Blob, alAvanzar?: (hechas: number, total: number) => void): Promise<ResultadoPdf> {
+  const tarea = await abrirPdf(archivo)
   try {
-    return await leerPdf(doc as unknown as DocumentoPdf, alAvanzar)
+    return await leerPdf((await tarea.promise) as unknown as DocumentoPdf, alAvanzar)
   } finally {
     await tarea.destroy()
   }
+}
+
+export type ImagenDePagina = { numero: number; datos: Blob; ancho: number; alto: number; enBlanco: boolean }
+
+// Dibuja algunas páginas del PDF como imágenes JPEG (lado más largo = "lado") para que la IA las lea.
+// También mira si la página está prácticamente en blanco, para descartarla sin gastar.
+export async function imagenesDePaginas(archivo: Blob, numeros: number[], lado: number, alAvanzar?: (hechas: number, total: number) => void): Promise<ImagenDePagina[]> {
+  const tarea = await abrirPdf(archivo)
+  try {
+    const doc = await tarea.promise
+    const imagenes: ImagenDePagina[] = []
+    for (const [i, numero] of numeros.entries()) {
+      const pagina = await doc.getPage(numero)
+      const base = pagina.getViewport({ scale: 1 })
+      const vista = pagina.getViewport({ scale: lado / Math.max(base.width, base.height) })
+      const lienzo = document.createElement('canvas')
+      lienzo.width = Math.floor(vista.width)
+      lienzo.height = Math.floor(vista.height)
+      await pagina.render({ canvas: lienzo, viewport: vista }).promise
+      const enBlanco = casiEnBlanco(lienzo)
+      const datos = await new Promise<Blob | null>((ok) => lienzo.toBlob(ok, 'image/jpeg', 0.8))
+      pagina.cleanup()
+      if (!datos) throw new Error(`No se pudo preparar la imagen de la página ${numero}.`)
+      imagenes.push({ numero, datos, ancho: lienzo.width, alto: lienzo.height, enBlanco })
+      lienzo.width = lienzo.height = 0 // libera memoria en el celular
+      alAvanzar?.(i + 1, numeros.length)
+    }
+    return imagenes
+  } finally {
+    await tarea.destroy()
+  }
+}
+
+// "Casi en blanco": menos del 0,5% de los puntos se distinguen del color de fondo.
+// Se mira una versión pequeña de la página (rápido y suficiente para esto).
+function casiEnBlanco(lienzo: HTMLCanvasElement): boolean {
+  const ancho = 120
+  const alto = Math.max(1, Math.round((lienzo.height / lienzo.width) * ancho))
+  const chico = document.createElement('canvas')
+  chico.width = ancho
+  chico.height = alto
+  const ctx = chico.getContext('2d', { willReadFrequently: true })
+  if (!ctx) return false
+  ctx.drawImage(lienzo, 0, 0, ancho, alto)
+  const { data } = ctx.getImageData(0, 0, ancho, alto)
+  // Fondo = el color más frecuente (redondeado).
+  const conteo = new Map<number, number>()
+  for (let i = 0; i < data.length; i += 4) {
+    const clave = ((data[i] >> 4) << 8) | ((data[i + 1] >> 4) << 4) | (data[i + 2] >> 4)
+    conteo.set(clave, (conteo.get(clave) ?? 0) + 1)
+  }
+  const fondo = [...conteo.entries()].sort((a, b) => b[1] - a[1])[0][0]
+  const [fr, fg, fb] = [((fondo >> 8) & 15) * 16 + 8, ((fondo >> 4) & 15) * 16 + 8, (fondo & 15) * 16 + 8]
+  let distintos = 0
+  for (let i = 0; i < data.length; i += 4) {
+    if (Math.abs(data[i] - fr) > 40 || Math.abs(data[i + 1] - fg) > 40 || Math.abs(data[i + 2] - fb) > 40) distintos++
+  }
+  return distintos / (ancho * alto) < 0.005
 }
 
 // Fotos: el lado más largo queda en 2000 píxeles como máximo, en JPEG.

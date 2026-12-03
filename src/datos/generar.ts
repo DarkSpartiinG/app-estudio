@@ -1,4 +1,5 @@
 import { db, nuevoId } from './db.ts'
+import { textoDePaginas } from './fuentes.ts'
 import { consultarIA, type OpcionesConsulta, type ResultadoConsulta } from './ia.ts'
 import { crearTarjeta } from './repaso.ts'
 import type { Parte } from './tipos.ts'
@@ -41,9 +42,9 @@ export async function piezasDelTema(temaId: string): Promise<Pieza[]> {
   const piezas: Pieza[] = []
   for (const parte of usar) {
     const fuente = fuentes.get(parte.fuenteId)
-    if (!fuente || fuente.tipo !== 'pdf' || fuente.estado !== 'lista') continue
-    const ids = Array.from({ length: parte.hasta - parte.desde + 1 }, (_, i) => `${parte.fuenteId}:${parte.desde + i}`)
-    const paginas = (await db.paginas.bulkGet(ids)).filter((p) => !!p).map((p) => ({ numero: p!.numero, texto: p!.texto }))
+    // "sin-texto" (escaneado): sirve si la IA ya leyó sus páginas como imágenes.
+    if (!fuente || fuente.tipo !== 'pdf' || (fuente.estado !== 'lista' && fuente.estado !== 'sin-texto')) continue
+    const paginas = await textoDePaginas(parte.fuenteId, parte.desde, parte.hasta)
     trozosDePaginas(paginas).forEach((trozo, indice) =>
       piezas.push({ parte, fuenteNombre: fuente.nombre, trozo, indice, hecha: hechas.has(`${parte.id}:${trozo.desde}-${trozo.hasta}`) }),
     )

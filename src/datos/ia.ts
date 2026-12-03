@@ -3,7 +3,7 @@ import type { Ajuste, ConfigProveedor, Consumo } from './tipos.ts'
 import { diaDeEstudio } from '../motor/dia.ts'
 import { crearConector } from '../ia/conectores.ts'
 import { candidatos, decidirGasto, type DecisionGasto, type ModoIA } from '../ia/politica.ts'
-import { aSoles, costoUSD, estimarTokens, infoModelo, MODELO_POR_DEFECTO, TIPO_DE_CAMBIO_POR_DEFECTO } from '../ia/precios.ts'
+import { aSoles, costoUSD, estimarTokens, infoModelo, MODELO_POR_DEFECTO, TIPO_DE_CAMBIO_POR_DEFECTO, tokensDeImagen } from '../ia/precios.ts'
 import { ErrorIA, type ConectorIA, type IdProveedor, type PeticionIA, type RespuestaIA, type Tarea } from '../ia/tipos.ts'
 
 // Guardado y uso de la IA: proveedores (solo en este dispositivo), gasto y la consulta en sí.
@@ -138,6 +138,9 @@ export type OpcionesConsulta = {
   ahora?: Date
   crear?: (c: ConfigProveedor) => ConectorIA // para las pruebas
   soloProveedor?: IdProveedor // para la prueba de calidad de un proveedor concreto
+  // Miky ya aprobó este gasto en la pantalla (con su costo estimado): no se vuelve a preguntar.
+  // No cuenta como el "sí" del día para otras consultas. Los topes se respetan igual.
+  yaConfirmado?: boolean
 }
 
 export type ResultadoConsulta = RespuestaIA & { proveedor: IdProveedor; dePago: boolean; costoSoles: number }
@@ -148,6 +151,7 @@ export async function consultarIA(o: OpcionesConsulta): Promise<ResultadoConsult
   const ahora = o.ahora ?? new Date()
   const crear = o.crear ?? ((c: ConfigProveedor) => crearConector(c.id, c.clave, c.modelo))
   const conImagenes = o.peticion.mensajes.some((m) => m.imagenes?.length)
+  const tokensImagenes = o.peticion.mensajes.flatMap((m) => m.imagenes ?? []).reduce((suma, i) => suma + tokensDeImagen(i.ancho, i.alto), 0)
   const modo = o.soloProveedor ?? (await leerModo())
   const lista = candidatos(await leerProveedores(), modo, { conImagenes, ahora })
   if (lista.length === 0) {
@@ -163,7 +167,7 @@ export async function consultarIA(o: OpcionesConsulta): Promise<ResultadoConsult
   let ultimoError: unknown
   for (const config of lista) {
     // Estimación antes de consultar: lo que se envía más lo máximo que puede responder.
-    const estimado = { entrada: estimarTokens(textoTotal) + (conImagenes ? 1600 : 0), salida: o.peticion.maxTokens }
+    const estimado = { entrada: estimarTokens(textoTotal) + tokensImagenes, salida: o.peticion.maxTokens }
     const gasto = await resumenGasto(ahora)
     const costoEstimadoSoles = aSoles(costoUSD(config.modelo, estimado, config.dePago), gasto.tipoDeCambio)
     const decision: DecisionGasto = decidirGasto(costoEstimadoSoles, config.dePago, gasto)
@@ -174,7 +178,7 @@ export async function consultarIA(o: OpcionesConsulta): Promise<ResultadoConsult
       )
       continue
     }
-    if (decision.tipo === 'confirmar') {
+    if (decision.tipo === 'confirmar' && !o.yaConfirmado) {
       const acepta = await o.confirmarPago({ proveedor: config.id, modelo: config.modelo, costoEstimadoSoles, hoySoles: gasto.hoySoles, topeDiaSoles: gasto.topeDiaSoles, elegido: modo !== 'auto' })
       if (!acepta) throw new ErrorIA('limite', 'No se usó la IA de pago. Puedes intentarlo mañana, cuando se renueve lo gratis.')
       await marcarPagoConfirmado(ahora)

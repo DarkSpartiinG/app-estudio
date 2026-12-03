@@ -225,6 +225,12 @@ textarea:focus, select:focus { outline: 2px solid var(--acento); outline-offset:
 /* Nombre del proveedor y su estado: el estado baja de línea si no cabe (nunca se parte el nombre). */
 .cabecera-proveedor { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
 .cabecera-proveedor > strong { flex: 0 0 auto; }
+/* Miniaturas de páginas para elegir cuáles lee la IA */
+.rejilla-paginas { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.miniatura { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--borde); border-radius: 10px; padding: 6px; cursor: pointer; }
+.miniatura img { width: 100%; height: auto; border-radius: 6px; background: #fff; }
+.miniatura span { display: flex; align-items: center; gap: 6px; }
+.miniatura.desmarcada img { opacity: 0.35; }
 .selector-tema { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .selector-tema select { flex: 1 1 180px; width: auto; }
 .seccion { border-left: 2px solid var(--borde); padding-left: 10px; display: flex; flex-direction: column; gap: 6px; }

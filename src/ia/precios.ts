@@ -64,6 +64,14 @@ export function solesLegible(soles: number): string {
   return `S/ ${soles.toFixed(2).replace('.', ',')}`
 }
 
+// Tokens de una imagen según la fórmula de Anthropic: ancho × alto / 750.
+// Sin medidas, se supone una imagen grande (unos 1600 tokens).
+export const TOKENS_IMAGEN_SIN_MEDIDAS = 1600
+export function tokensDeImagen(ancho?: number, alto?: number): number {
+  if (!ancho || !alto) return TOKENS_IMAGEN_SIN_MEDIDAS
+  return Math.ceil((ancho * alto) / 750)
+}
+
 // Tokens aproximados de un texto (en español, unas 3,5 letras por token). Solo para estimar antes.
 export function estimarTokens(texto: string): number {
   return Math.ceil(texto.length / 3.5)

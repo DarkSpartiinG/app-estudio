@@ -98,7 +98,18 @@ export type Fuente = {
 
 export type ArchivoFuente = { fuenteId: string; datos: Blob }
 
-export type PaginaFuente = { id: string; fuenteId: string; numero: number; texto: string }
+export type PaginaFuente = {
+  id: string
+  fuenteId: string
+  numero: number
+  texto: string // lo que se sacó del PDF en el dispositivo
+  // Páginas con poco texto (diapositivas con imágenes o diagramas):
+  //   ia: la IA leyó la imagen y su contenido está en textoImagen
+  //   vacia: no tiene contenido de estudio (en blanco, portada...): no se manda a la IA
+  //   omitida: Miky prefirió no analizarla; se usa solo su texto del PDF
+  lectura?: 'ia' | 'vacia' | 'omitida'
+  textoImagen?: string
+}
 
 export type Parte = {
   id: string
@@ -216,7 +227,7 @@ export type Consumo = {
   dia: string // día de estudio
   proveedor: 'groq' | 'gemini' | 'claude'
   modelo: string
-  tarea: 'preguntas' | 'calificar' | 'tutor' | 'prueba'
+  tarea: 'preguntas' | 'calificar' | 'tutor' | 'prueba' | 'leer-imagenes'
   entrada: number // tokens
   salida: number
   dePago: boolean

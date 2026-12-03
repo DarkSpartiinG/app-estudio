@@ -6,6 +6,7 @@ import { archivoDeFuente, asignarTemas, borrarFuente, crearTemasDesdePartes, par
 import { temasDelCurso } from '../datos/temario.ts'
 import { NOMBRES_ESTADO_FUENTE, type Fuente, type Parte, type Tema } from '../datos/tipos.ts'
 import { leerPdfEnNavegador, tamanoLegible } from '../fuentes/navegador.ts'
+import LeerImagenes from './LeerImagenes.tsx'
 
 const METODOS = {
   indice: 'según el índice del PDF',
@@ -50,6 +51,8 @@ function Detalle({ fuente, partes, temas, cursoNombre }: { fuente: Fuente; parte
       {(fuente.estado === 'error' || interrumpida) && <Releer fuente={fuente} />}
 
       <AbrirArchivo fuente={fuente} />
+
+      {fuente.tipo === 'pdf' && (fuente.estado === 'lista' || fuente.estado === 'sin-texto') && <LeerImagenes fuente={fuente} curso={cursoNombre} />}
 
       {fuente.tipo === 'pdf' && fuente.metodo && partes.length > 0 && (
         <>
@@ -141,7 +144,9 @@ function VistaTexto({ parte }: { parte: Parte }) {
     let vigente = true
     textoDeParte(parte.id).then((paginas) => {
       if (!vigente) return
-      const junto = paginas.map((p) => `— Página ${p.numero} —\n${p.texto}`).join('\n\n')
+      const junto = paginas
+        .map((p) => (p.lectura === 'vacia' ? `— Página ${p.numero} — (sin contenido de estudio: no se usa)` : `— Página ${p.numero} —\n${p.texto}`))
+        .join('\n\n')
       setTexto(junto.length > 2500 ? `${junto.slice(0, 2500)}…` : junto)
     })
     return () => {
