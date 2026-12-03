@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../datos/db.ts'
-import { aprobarPregunta, aprobarTodas, generarPreguntas, piezasDelTema, type Pieza } from '../datos/generar.ts'
+import { aprobarPregunta, aprobarTodas, generarPreguntas, generarPreguntasSinFuentes, piezasDelTema, yaGeneradoSinFuentes, type Pieza } from '../datos/generar.ts'
 import { borrarPregunta, editarPregunta } from '../datos/temario.ts'
 import { NOMBRES_TIPO_ACTIVIDAD, type Tarjeta, type Tema } from '../datos/tipos.ts'
 import { PREGUNTAS_POR_TROZO } from '../ia/preguntas.ts'
 import { NOMBRES_PROVEEDOR, textoDeError } from '../ia/tipos.ts'
 import { solesLegible } from '../ia/precios.ts'
 import { useConfirmarPago } from './ConfirmarPago.tsx'
+import { AvisoIA, TextoConMarcas } from './MarcasIA.tsx'
 
 const paginas = (d: number, h: number) => (d === h ? `p. ${d}` : `pp. ${d}–${h}`)
 
@@ -33,7 +34,7 @@ export function CrearConIA({ tema }: { tema: Tema }) {
   }, [tema.id, firma])
 
   if (!piezas || hayProveedor === undefined) return null
-  if (piezas.length === 0) return null // sin fuentes asignadas: FuentesDelTema ya lo explica
+  if (piezas.length === 0) return tema.sugeridoPorIA ? <CrearSinFuentes tema={tema} hayProveedor={hayProveedor} /> : null // si no, FuentesDelTema ya lo explica
 
   async function crear(p: Pieza) {
     const clave = `${p.parte.id}:${p.indice}`
@@ -85,6 +86,63 @@ export function CrearConIA({ tema }: { tema: Tema }) {
   )
 }
 
+// Tema sugerido por la IA (sin páginas en las fuentes): sus preguntas salen solo del conocimiento de
+// la IA. Decisión de Miky: se piden con un botón aparte, con aviso, y todas quedan marcadas.
+function CrearSinFuentes({ tema, hayProveedor }: { tema: Tema; hayProveedor: boolean }) {
+  const hechas = useLiveQuery(() => yaGeneradoSinFuentes(tema.id), [tema.id])
+  const [avisado, setAvisado] = useState(false)
+  const [trabajando, setTrabajando] = useState(false)
+  const [aviso, setAviso] = useState<{ tipo: 'ok' | 'error'; texto: string }>()
+  const { confirmarPago, aviso: avisoPago } = useConfirmarPago()
+
+  async function crear() {
+    setTrabajando(true)
+    setAviso(undefined)
+    try {
+      const r = await generarPreguntasSinFuentes(tema.id, { confirmarPago })
+      const costo = r.consulta.dePago ? ` Costó ${solesLegible(r.consulta.costoSoles)}.` : ' Fue gratis.'
+      setAviso({ tipo: 'ok', texto: `Listo: ${r.creadas} preguntas, todas marcadas como añadidas por la IA.${costo} Revísalas abajo con cuidado.` })
+      setAvisado(false)
+    } catch (e) {
+      setAviso({ tipo: 'error', texto: textoDeError(e) })
+    } finally {
+      setTrabajando(false)
+    }
+  }
+
+  return (
+    <>
+      <h2>Crear preguntas con IA</h2>
+      {!hayProveedor && (
+        <p className="tenue sin-margen">
+          Para usar la IA, agrega primero una clave en <Link to="/ajustes" className="enlace-volver">Ajustes</Link>.
+        </p>
+      )}
+      {avisado ? (
+        <div className="tarjeta pila sugerencias-ia">
+          <span className="etiqueta-ia">⚠ Nada de esto está en tus fuentes</span>
+          <p className="sin-margen">
+            Este tema lo sugirió la IA y no tiene páginas de tus fuentes. Sus {PREGUNTAS_POR_TROZO} preguntas saldrán solo del conocimiento de la IA, que
+            puede equivocarse, y no hay nada tuyo con qué comprobarlas. Todas quedarán marcadas y "por revisar".
+          </p>
+          {avisoPago}
+          <div className="fila-botones">
+            <button type="button" className="boton-secundario" disabled={trabajando} onClick={() => setAvisado(false)}>Cancelar</button>
+            <button type="button" className="boton-secundario" disabled={trabajando || !hayProveedor} onClick={crear}>
+              {trabajando ? 'Creando…' : 'Entendido, crearlas'}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className="boton-secundario" disabled={!hayProveedor} onClick={() => setAvisado(true)}>
+          {hechas ? 'Crear más preguntas solo con la IA…' : 'Crear preguntas solo con la IA…'}
+        </button>
+      )}
+      {aviso && <p className={aviso.tipo === 'ok' ? 'exito' : 'error'} role="status">{aviso.texto}</p>}
+    </>
+  )
+}
+
 // Preguntas de la IA esperando revisión (decisión 6): aprobar, editar o descartar.
 export function PorRevisar({ tarjetas, temaId }: { tarjetas: Tarjeta[]; temaId: string }) {
   const fuentes = useLiveQuery(async () => new Map((await db.fuentes.toArray()).map((f) => [f.id, f.nombre])))
@@ -104,7 +162,8 @@ function FilaRevision({ tarjeta, fuente }: { tarjeta: Tarjeta; fuente?: string }
   const [pregunta, setPregunta] = useState(tarjeta.pregunta)
   const [respuesta, setRespuesta] = useState(tarjeta.respuesta)
   const [error, setError] = useState('')
-  const cita = tarjeta.origenFuente && fuente ? `${fuente} · ${paginas(tarjeta.origenFuente.desde, tarjeta.origenFuente.hasta)}` : undefined
+  const o = tarjeta.origenFuente
+  const cita = o && fuente ? `${fuente} · ${o.paginas && o.paginas.length > 1 ? `pp. ${o.paginas.join(', ')}` : paginas(o.desde, o.hasta)}` : undefined
 
   if (editando) {
     return (
@@ -117,6 +176,9 @@ function FilaRevision({ tarjeta, fuente }: { tarjeta: Tarjeta; fuente?: string }
           <span>Respuesta</span>
           <textarea rows={4} value={respuesta} onChange={(e) => setRespuesta(e.target.value)} />
         </label>
+        {(pregunta + respuesta).includes('[IA]') && (
+          <p className="tenue sin-margen">Lo que está entre [IA] y [/IA] lo añadió la IA. Si lo borras o lo corriges, ese trozo deja de resaltarse.</p>
+        )}
         {error && <p className="error">{error}</p>}
         <div className="fila-botones">
           <button type="button" className="boton-secundario" onClick={() => setEditando(false)}>Cancelar</button>
@@ -145,8 +207,9 @@ function FilaRevision({ tarjeta, fuente }: { tarjeta: Tarjeta; fuente?: string }
         {NOMBRES_TIPO_ACTIVIDAD[tarjeta.tipo]}
         {cita && ` · ${cita}`}
       </span>
-      <p className="sin-margen texto-pregunta-chica">{tarjeta.pregunta}</p>
-      <p className="sin-margen tenue texto-respuesta">{tarjeta.respuesta}</p>
+      <AvisoIA tarjeta={tarjeta} completo />
+      <p className="sin-margen texto-pregunta-chica"><TextoConMarcas texto={tarjeta.pregunta} /></p>
+      <p className="sin-margen tenue texto-respuesta"><TextoConMarcas texto={tarjeta.respuesta} /></p>
       <div className="fila-botones">
         <button type="button" className="boton-peligro-suave" onClick={() => borrarPregunta(tarjeta.id)}>Descartar</button>
         <button type="button" className="boton-secundario" onClick={() => setEditando(true)}>Editar</button>

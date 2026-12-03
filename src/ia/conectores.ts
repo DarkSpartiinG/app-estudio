@@ -144,8 +144,8 @@ export function conectorClaude(clave: string, modelo: string, crearCliente: Crea
           model: modelo,
           max_tokens: p.maxTokens,
           system: p.sistema + (p.json ? '\n\nResponde solo con JSON válido, sin texto antes ni después.' : ''),
-          // Tareas simples (crear preguntas, calificar): poco esfuerzo = menos tokens = más barato.
-          output_config: { effort: 'low' },
+          // Poco esfuerzo = menos tokens = más barato. Las preguntas de comprensión piden esfuerzo medio.
+          output_config: { effort: p.esfuerzo ?? 'low' },
           messages: p.mensajes.map((m) => ({
             role: m.rol === 'usuario' ? ('user' as const) : ('assistant' as const),
             content: [

@@ -64,6 +64,21 @@ db.version(5).stores({
   generaciones: 'id, temaId, parteId',
 })
 
+// Hito 5b (decisión 5 de Miky, una sola vez al actualizar): se borran las preguntas de la IA que
+// seguían "por revisar" (hechas con las instrucciones viejas, literales) y el registro de "ya creadas"
+// de esas partes, para poder crearlas otra vez. Las preguntas aprobadas no se tocan.
+db.version(6)
+  .stores({ tarjetas: 'id, cursoId, temaId' })
+  .upgrade((tx) => borrarPorRevisarViejas(tx.table('tarjetas'), tx.table('generaciones')))
+
+export async function borrarPorRevisarViejas(tarjetas: EntityTable<Tarjeta, 'id'>, generaciones: EntityTable<Generacion, 'id'>): Promise<number> {
+  const pendientes = await tarjetas.filter((t) => t.revision === 'pendiente').toArray()
+  const partes = new Set(pendientes.map((t) => `${t.temaId}:${t.origenFuente?.parteId}`))
+  await tarjetas.bulkDelete(pendientes.map((t) => t.id))
+  await generaciones.filter((g) => partes.has(`${g.temaId}:${g.parteId}`)).delete()
+  return pendientes.length
+}
+
 // Tablas que no entran en el respaldo porque describen solo a este dispositivo.
 export const TABLAS_LOCALES = new Set(['dispositivo', 'proveedores'])
 

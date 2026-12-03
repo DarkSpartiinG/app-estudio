@@ -15,6 +15,7 @@ export type PeticionIA = {
   maxTokens: number
   json?: boolean // pedir que responda solo con JSON
   senal?: AbortSignal // para cortar la llamada si tarda demasiado
+  esfuerzo?: 'low' | 'medium' // cuánto piensa el modelo (solo Claude); por defecto, poco
 }
 
 export type UsoIA = { entrada: number; salida: number }

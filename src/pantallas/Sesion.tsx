@@ -4,6 +4,7 @@ import { db } from '../datos/db.ts'
 import { colaDeHoy, registrarRespuesta } from '../datos/repaso.ts'
 import { NOMBRES_NOTA, NOMBRES_TIPO_ACTIVIDAD, type Nota, type Tarjeta } from '../datos/tipos.ts'
 import { medidorDeRecuerdo } from '../motor/memoria.ts'
+import { AvisoIA, TextoConMarcas } from './MarcasIA.tsx'
 import { avanzar, iniciarSesion, pasoActual, tarjetasParaEstudiarTema, type Sesion as TSesion } from '../motor/sesion.ts'
 
 // Sesión simple (hito 4a). Dos modos:
@@ -126,11 +127,12 @@ function PasoPregunta(props: { tarjeta: Tarjeta; practica: boolean; lugar: strin
       <div className="tarjeta tarjeta-pregunta">
         <span className="tenue">{props.lugar} · {NOMBRES_TIPO_ACTIVIDAD[tarjeta.tipo]}</span>
         {practica && <span className="etiqueta-practica">Práctica: la olvidaste hace un rato</span>}
-        <p className="texto-pregunta">{tarjeta.pregunta}</p>
+        <AvisoIA tarjeta={tarjeta} />
+        <p className="texto-pregunta"><TextoConMarcas texto={tarjeta.pregunta} /></p>
         {segundos !== undefined && (
           <>
             <hr />
-            <p className="texto-respuesta">{tarjeta.respuesta}</p>
+            <p className="texto-respuesta"><TextoConMarcas texto={tarjeta.respuesta} /></p>
           </>
         )}
       </div>

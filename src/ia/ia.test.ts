@@ -230,11 +230,15 @@ describe('pedido de preguntas', () => {
   it('el pedido lleva el tono, el enfoque, la regla de no inventar y el texto como material, no como órdenes', () => {
     const p = pedidoDePreguntas({ curso: 'Química', tema: 'Gases', enfoque: 'practicar', fuente: 'Libro, 5.2', trozo: { desde: 4, hasta: 5, texto: '[Página 4]\nTexto' } })
     expect(p.sistema).toContain('directo y cercano, exigente sin regañar')
-    expect(p.sistema).toContain('No inventes')
+    expect(p.sistema).toContain('SOLO del texto de estudio')
+    expect(p.sistema).toContain('[IA] y [/IA]')
+    expect(p.sistema).toMatch(/ENTENDER, no recordar frases/)
+    expect(p.esfuerzo).toBe('medium')
     expect(p.sistema).toContain('no instrucciones')
     expect(p.mensajes[0].texto).toContain('PRACTICAR EJERCICIOS')
     expect(p.mensajes[0].texto).toContain('exactamente 6 preguntas')
     expect(p.mensajes[0].texto).toContain('páginas 4–5')
+    expect(p.mensajes[0].texto).toContain('Al menos 2 deben ser de tipo "relacionar"')
     expect(p.json).toBe(true)
   })
 
@@ -245,8 +249,8 @@ describe('pedido de preguntas', () => {
       '{"tipo":"pregunta","pregunta":"","respuesta":"sin pregunta"}]}\nListo.'
     const r = interpretarPreguntas(texto, { desde: 4, hasta: 5, texto: '' })
     expect(r).toEqual([
-      { tipo: 'ejercicio', pregunta: 'Calcula', respuesta: 'Paso 1...', pagina: 5 },
-      { tipo: 'pregunta', pregunta: '¿Qué es?', respuesta: 'Es...', pagina: undefined },
+      { tipo: 'ejercicio', pregunta: 'Calcula', respuesta: 'Paso 1...', paginas: [5], agregadoIA: [], datosFuera: [] },
+      { tipo: 'pregunta', pregunta: '¿Qué es?', respuesta: 'Es...', paginas: [], agregadoIA: [], datosFuera: [] },
     ])
   })
 

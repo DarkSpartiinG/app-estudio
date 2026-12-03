@@ -2,8 +2,10 @@ import { db, nuevoId } from './db.ts'
 import { textoDePaginas } from './fuentes.ts'
 import { consultarIA, type OpcionesConsulta, type ResultadoConsulta } from './ia.ts'
 import { crearTarjeta } from './repaso.ts'
-import type { Parte } from './tipos.ts'
-import { interpretarPreguntas, pedidoDePreguntas, TEXTO_DE_PRUEBA, trozosDePaginas, type PreguntaGenerada, type Trozo } from '../ia/preguntas.ts'
+import type { Parte, Tarjeta } from './tipos.ts'
+import { textoDelDocumento } from '../ia/indice.ts'
+import { tieneMarcasIA } from '../ia/marcas.ts'
+import { interpretarPreguntas, pedidoDePreguntas, PREGUNTAS_POR_TROZO, TEXTO_DE_PRUEBA, trozosDePaginas, type Contexto, type PreguntaGenerada, type Trozo } from '../ia/preguntas.ts'
 import { ErrorIA, type IdProveedor } from '../ia/tipos.ts'
 
 // Crear preguntas con IA desde las fuentes de un tema (hito 5).
@@ -54,6 +56,28 @@ export async function piezasDelTema(temaId: string): Promise<Pieza[]> {
 
 export type ResultadoGeneracion = { creadas: number; consulta: ResultadoConsulta }
 
+// Hasta este largo (unos 17 mil tokens) se manda el documento entero como contexto, para que la IA
+// relacione ideas de páginas distintas. Si es más largo, va su resumen (o la lista de sus partes).
+export const LETRAS_MAXIMAS_DOCUMENTO = 60_000
+
+export async function contextoDeFuente(fuenteId: string): Promise<Contexto | undefined> {
+  const fuente = await db.fuentes.get(fuenteId)
+  if (!fuente || fuente.paginas === 0) return undefined
+  const paginas = (await textoDePaginas(fuenteId, 1, fuente.paginas)).filter((p) => p.lectura !== 'vacia' && p.texto.trim())
+  const documento = textoDelDocumento(paginas)
+  if (documento.length <= LETRAS_MAXIMAS_DOCUMENTO) return { tipo: 'documento', texto: documento, total: fuente.paginas }
+  const capitulos = (await db.partes.where('fuenteId').equals(fuenteId).toArray()).filter((p) => p.padreId === null).sort((a, b) => a.orden - b.orden)
+  const lista = capitulos.map((p) => `- ${p.titulo} (pp. ${p.desde}–${p.hasta})${p.resumen ? `: ${p.resumen}` : ''}`).join('\n')
+  return { tipo: 'resumen', texto: [fuente.resumen, `Partes del documento:\n${lista}`].filter(Boolean).join('\n\n').slice(0, 20_000) }
+}
+
+// Lo que añadió la IA, para guardarlo en la pregunta (solo si hay algo).
+function agregado(p: PreguntaGenerada, sinFuentes = false): Tarjeta['agregadoIA'] {
+  const marcada = tieneMarcasIA(p.pregunta) || tieneMarcasIA(p.respuesta)
+  if (!sinFuentes && !marcada && p.agregadoIA.length === 0 && p.datosFuera.length === 0) return undefined
+  return { notas: p.agregadoIA, datos: p.datosFuera, ...(sinFuentes ? { sinFuentes: true } : {}) }
+}
+
 // Genera preguntas de una pieza. Quedan "por revisar": no entran al repaso hasta aprobarlas.
 export async function generarPreguntas(
   temaId: string,
@@ -65,6 +89,10 @@ export async function generarPreguntas(
   if (!tema) throw new Error('El tema no existe.')
   const curso = await db.cursos.get(tema.cursoId)
   const ahora = opciones.ahora ?? new Date()
+  const contexto = await contextoDeFuente(pieza.parte.fuenteId)
+  // Texto que vio la IA: contra esto se revisan los números de cada pregunta.
+  const visto = contexto?.tipo === 'documento' ? contexto.texto : `${pieza.trozo.texto}\n${contexto?.texto ?? ''}`
+  const total = (await db.fuentes.get(pieza.parte.fuenteId))?.paginas ?? pieza.trozo.hasta
   const consulta = await consultarIA({
     tarea: 'preguntas',
     peticion: pedidoDePreguntas({
@@ -73,18 +101,26 @@ export async function generarPreguntas(
       enfoque: tema.enfoque,
       fuente: `${pieza.fuenteNombre}, ${pieza.parte.titulo}`,
       trozo: pieza.trozo,
+      contexto,
     }),
     confirmarPago: opciones.confirmarPago,
     ahora,
     crear: opciones.crear,
   })
-  const preguntas = interpretarPreguntas(consulta.texto, pieza.trozo)
+  const preguntas = interpretarPreguntas(consulta.texto, pieza.trozo, PREGUNTAS_POR_TROZO, { fuentes: visto, total })
   for (const [i, p] of preguntas.entries()) {
     // Un milisegundo de diferencia entre cada una, para que se revisen en el orden en que llegaron.
     const id = await crearTarjeta({ cursoId: tema.cursoId, temaId, tipo: p.tipo, pregunta: p.pregunta, respuesta: p.respuesta, origen: 'ia' }, new Date(ahora.getTime() + i))
     await db.tarjetas.update(id, {
       revision: 'pendiente',
-      origenFuente: { fuenteId: pieza.parte.fuenteId, parteId: pieza.parte.id, desde: p.pagina ?? pieza.trozo.desde, hasta: p.pagina ?? pieza.trozo.hasta },
+      origenFuente: {
+        fuenteId: pieza.parte.fuenteId,
+        parteId: pieza.parte.id,
+        desde: p.paginas[0] ?? pieza.trozo.desde,
+        hasta: p.paginas.at(-1) ?? pieza.trozo.hasta,
+        ...(p.paginas.length ? { paginas: p.paginas } : {}),
+      },
+      agregadoIA: agregado(p),
     })
   }
   await db.generaciones.add({
@@ -98,6 +134,46 @@ export async function generarPreguntas(
     preguntas: preguntas.length,
     proveedor: consulta.proveedor,
   })
+  return { creadas: preguntas.length, consulta }
+}
+
+// ---- Temas sugeridos por la IA (sin páginas en las fuentes) ----
+// Decisión de Miky: sus preguntas se piden solo con un botón aparte y con aviso; todas quedan marcadas.
+
+const parteSinFuentes = (temaId: string) => `sugerido:${temaId}`
+
+export async function yaGeneradoSinFuentes(temaId: string): Promise<boolean> {
+  return (await db.generaciones.where('parteId').equals(parteSinFuentes(temaId)).count()) > 0
+}
+
+export async function generarPreguntasSinFuentes(temaId: string, opciones: Pick<OpcionesConsulta, 'confirmarPago' | 'ahora' | 'crear'>): Promise<ResultadoGeneracion> {
+  const tema = await db.temas.get(temaId)
+  if (!tema?.sugeridoPorIA) throw new Error('Este tema no es una sugerencia de la IA.')
+  const curso = await db.cursos.get(tema.cursoId)
+  const ahora = opciones.ahora ?? new Date()
+  const otros = (await db.temas.where('cursoId').equals(tema.cursoId).toArray()).filter((t) => t.id !== temaId && !t.sugeridoPorIA).sort((a, b) => a.orden - b.orden)
+  const vacio: Trozo = { desde: 0, hasta: 0, texto: '' }
+  const consulta = await consultarIA({
+    tarea: 'preguntas',
+    peticion: pedidoDePreguntas({
+      curso: curso?.nombre ?? '',
+      tema: tema.nombre,
+      enfoque: tema.enfoque,
+      fuente: 'ninguna',
+      trozo: vacio,
+      sinFuentes: tema.sugeridoPorIA,
+      contexto: otros.length ? { tipo: 'resumen', texto: `Temas del curso: ${otros.map((t) => t.nombre).join('; ')}` } : undefined,
+    }),
+    confirmarPago: opciones.confirmarPago,
+    ahora,
+    crear: opciones.crear,
+  })
+  const preguntas = interpretarPreguntas(consulta.texto, vacio, PREGUNTAS_POR_TROZO, { fuentes: '', total: 0 })
+  for (const [i, p] of preguntas.entries()) {
+    const id = await crearTarjeta({ cursoId: tema.cursoId, temaId, tipo: p.tipo, pregunta: p.pregunta, respuesta: p.respuesta, origen: 'ia' }, new Date(ahora.getTime() + i))
+    await db.tarjetas.update(id, { revision: 'pendiente', agregadoIA: agregado(p, true) })
+  }
+  await db.generaciones.add({ id: nuevoId(), temaId, parteId: parteSinFuentes(temaId), trozo: 0, desde: 0, hasta: 0, fecha: ahora.toISOString(), preguntas: preguntas.length, proveedor: consulta.proveedor })
   return { creadas: preguntas.length, consulta }
 }
 

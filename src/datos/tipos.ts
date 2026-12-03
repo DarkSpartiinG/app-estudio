@@ -188,7 +188,12 @@ export type Tarjeta = {
   // Sin este campo, la pregunta ya está aprobada (las escritas a mano no lo llevan).
   revision?: 'pendiente'
   // De qué fuente y qué páginas salió (para citarla).
-  origenFuente?: { fuenteId: string; parteId: string; desde: number; hasta: number }
+  origenFuente?: { fuenteId: string; parteId: string; desde: number; hasta: number; paginas?: number[] }
+  // Lo que añadió la IA y no está en las fuentes (hito 5b). Se sigue viendo al repasar.
+  //   notas: lo que la IA dice que añadió · datos: números que la app no encontró en las fuentes
+  //   sinFuentes: viene de un tema sugerido por la IA (nada está en las fuentes)
+  // Además, dentro de la pregunta y la respuesta, lo añadido va entre [IA] y [/IA].
+  agregadoIA?: { notas: string[]; datos: string[]; sinFuentes?: boolean }
 }
 
 // Datos que se guardan por intento (SPEC.md).

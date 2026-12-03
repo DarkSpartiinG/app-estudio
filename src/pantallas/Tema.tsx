@@ -23,6 +23,7 @@ import { tarjetasParaEstudiarTema } from '../motor/sesion.ts'
 import { useAhora, useMedidor } from './useMedidor.ts'
 import { partesDeTema } from '../datos/fuentes.ts'
 import { CrearConIA, PorRevisar } from './PreguntasIA.tsx'
+import { AvisoIA, TextoConMarcas } from './MarcasIA.tsx'
 
 const mensajeDe = (e: unknown) => (e instanceof Error ? e.message : 'No se pudo hacer. Inténtalo de nuevo.')
 
@@ -273,11 +274,12 @@ function FilaPregunta({ tarjeta, numero }: { tarjeta: Tarjeta; numero: number })
     <div className="tarjeta pila">
       <div className="fila-pregunta">
         <span>
-          <strong>{numero}.</strong> {tarjeta.pregunta}
+          <strong>{numero}.</strong> <TextoConMarcas texto={tarjeta.pregunta} />
         </span>
         <span className="tenue fila-pregunta-meta">
           {NOMBRES_TIPO_ACTIVIDAD[tarjeta.tipo]} · {nueva ? 'Nueva' : `Próximo repaso: ${fechaLegible(proximo)}`}
         </span>
+        <AvisoIA tarjeta={tarjeta} />
       </div>
       {confirmarBorrar ? (
         <div className="fila-botones">
