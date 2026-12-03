@@ -7,11 +7,11 @@ import type { ConfigProveedor } from '../datos/tipos.ts'
 import type { ModoIA } from '../ia/politica.ts'
 import { FECHA_PRECIOS, MODELO_POR_DEFECTO, MODELOS, solesLegible } from '../ia/precios.ts'
 import type { PreguntaGenerada } from '../ia/preguntas.ts'
-import { NOMBRES_PROVEEDOR, type IdProveedor } from '../ia/tipos.ts'
+import { NOMBRES_PROVEEDOR, textoDeError, type IdProveedor } from '../ia/tipos.ts'
 import { fechaLegible } from '../datos/fechas.ts'
 import { useConfirmarPago } from './ConfirmarPago.tsx'
 
-const mensajeDe = (e: unknown) => (e instanceof Error ? e.message : 'No se pudo hacer.')
+const mensajeDe = textoDeError
 
 // Dónde crear cada clave (las cuentas las crea Miky).
 const DONDE: Record<IdProveedor, { url: string; nota: string }> = {
@@ -26,7 +26,6 @@ const DONDE: Record<IdProveedor, { url: string; nota: string }> = {
 export default function AjustesIA() {
   const proveedores = useLiveQuery(() => db.proveedores.toArray())
   const modo = useLiveQuery(() => leerModo())
-  const { confirmarPago, aviso } = useConfirmarPago()
   if (!proveedores || !modo) return null
   const porId = new Map(proveedores.map((p) => [p.id, p]))
 
@@ -50,9 +49,8 @@ export default function AjustesIA() {
         </small>
       </label>
 
-      {aviso}
       {(['groq', 'gemini', 'claude'] as const).map((id) => (
-        <TarjetaProveedor key={id} id={id} config={porId.get(id)} confirmarPago={confirmarPago} />
+        <TarjetaProveedor key={id} id={id} config={porId.get(id)} />
       ))}
 
       <Gasto />
@@ -60,7 +58,9 @@ export default function AjustesIA() {
   )
 }
 
-function TarjetaProveedor({ id, config, confirmarPago }: { id: IdProveedor; config?: ConfigProveedor; confirmarPago: Parameters<typeof probarProveedor>[1]['confirmarPago'] }) {
+function TarjetaProveedor({ id, config }: { id: IdProveedor; config?: ConfigProveedor }) {
+  // Cada tarjeta tiene su propio aviso de pago, para que aparezca junto al botón que se tocó.
+  const { confirmarPago, aviso: avisoPago, esperandoConfirmacion } = useConfirmarPago()
   const [clave, setClave] = useState('')
   const [modelo, setModelo] = useState(config?.modelo ?? MODELO_POR_DEFECTO[id])
   const [dePago, setDePago] = useState(config?.dePago ?? id === 'claude')
@@ -91,8 +91,10 @@ function TarjetaProveedor({ id, config, confirmarPago }: { id: IdProveedor; conf
       setMuestra(r.preguntas)
     } catch (e) {
       setAviso({ tipo: 'error', texto: mensajeDe(e) })
+    } finally {
+      // Pase lo que pase, el botón vuelve a quedar disponible.
+      setProbando(false)
     }
-    setProbando(false)
   }
 
   const estado = !config?.clave
@@ -106,7 +108,7 @@ function TarjetaProveedor({ id, config, confirmarPago }: { id: IdProveedor; conf
 
   return (
     <form className="tarjeta pila" onSubmit={guardar} noValidate>
-      <div className="fila-parte">
+      <div className="cabecera-proveedor">
         <strong>{NOMBRES_PROVEEDOR[id]}</strong>
         <span className={config?.apto === true ? 'exito' : 'tenue'}>{estado}</span>
       </div>
@@ -147,10 +149,11 @@ function TarjetaProveedor({ id, config, confirmarPago }: { id: IdProveedor; conf
         <button type="submit" className="boton-secundario">Guardar</button>
         {config?.clave && (
           <button type="button" className="boton-secundario" disabled={probando} onClick={probar}>
-            {probando ? 'Probando…' : 'Prueba de calidad'}
+            {esperandoConfirmacion ? 'Confirma abajo ↓' : probando ? 'Probando…' : 'Prueba de calidad'}
           </button>
         )}
       </div>
+      {avisoPago}
 
       {muestra && (
         <div className="pila">

@@ -4,7 +4,7 @@ import { conectorClaude, conectorGemini, conectorGroq } from './conectores.ts'
 import { candidatos, decidirGasto, type EstadoGasto } from './politica.ts'
 import { aSoles, costoUSD, solesLegible } from './precios.ts'
 import { interpretarPreguntas, pedidoDePreguntas, trozosDePaginas } from './preguntas.ts'
-import { ErrorIA } from './tipos.ts'
+import { conTiempoLimite, ErrorIA, textoDeError, type ConectorIA } from './tipos.ts'
 
 // Ninguna prueba llama a internet ni gasta dinero: los servicios se imitan.
 
@@ -166,6 +166,51 @@ describe('conector de Claude', () => {
   it('si Claude se niega a responder, lo dice', async () => {
     const create = async () => ({ content: [], usage: { input_tokens: 1, output_tokens: 0 }, model: 'claude-haiku-5-5', stop_reason: 'refusal' })
     await expect(conectorClaude('k', 'claude-haiku-5-5', async () => ({ messages: { create } }) as never).generar(peticion)).rejects.toMatchObject({ tipo: 'rechazo' })
+  })
+})
+
+describe('tiempo límite y errores', () => {
+  it('si el proveedor no responde, a los 60 s termina con un error claro y corta la llamada', async () => {
+    vi.useFakeTimers()
+    try {
+      let senal: AbortSignal | undefined
+      const colgado: ConectorIA = { proveedor: 'claude', modelo: 'claude-haiku-5-5', generar: (q) => ((senal = q.senal), new Promise(() => {})) }
+      const promesa = conTiempoLimite(colgado).generar(peticion)
+      const resultado = expect(promesa).rejects.toMatchObject({ tipo: 'tiempo', message: expect.stringContaining('60 segundos') })
+      await vi.advanceTimersByTimeAsync(60_000)
+      await resultado
+      expect(senal?.aborted).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('si responde a tiempo, devuelve la respuesta tal cual', async () => {
+    const rapido: ConectorIA = { proveedor: 'groq', modelo: 'm', generar: async () => ({ texto: 'hola', uso: { entrada: 1, salida: 1 }, modelo: 'm' }) }
+    await expect(conTiempoLimite(rapido).generar(peticion)).resolves.toMatchObject({ texto: 'hola' })
+  })
+
+  it('un error de Claude que no es de la API se muestra con su texto', async () => {
+    const create = async () => {
+      throw new TypeError('Load failed')
+    }
+    await expect(conectorClaude('k', 'claude-haiku-5-5', async () => ({ messages: { create } }) as never).generar(peticion)).rejects.toMatchObject({
+      message: expect.stringContaining('Load failed'),
+    })
+  })
+
+  it('sin internet, el error de Groq incluye el detalle del navegador', async () => {
+    const fetchFn = (async () => {
+      throw new TypeError('Failed to fetch')
+    }) as unknown as typeof fetch
+    await expect(conectorGroq('k', 'm', fetchFn).generar(peticion)).rejects.toMatchObject({ tipo: 'red', message: expect.stringContaining('Failed to fetch') })
+  })
+
+  it('el texto de un error nunca queda vacío', () => {
+    expect(textoDeError(new Error('x'))).toBe('x')
+    expect(textoDeError('algo')).toBe('algo')
+    expect(textoDeError({ a: 1 })).toBe('{"a":1}')
+    expect(textoDeError(undefined)).toBe('Error desconocido.')
   })
 })
 

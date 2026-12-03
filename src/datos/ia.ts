@@ -127,7 +127,8 @@ async function registrarConsumo(c: Omit<Consumo, 'id' | 'dia' | 'fecha'>, ahora:
 // ---- La consulta ----
 
 // Lo que la pantalla debe mostrar para que Miky decida si gasta dinero real.
-export type PedidoDePago = { proveedor: IdProveedor; modelo: string; costoEstimadoSoles: number; hoySoles: number; topeDiaSoles: number }
+// "elegido": Miky pidió usar este proveedor (por ejemplo, la prueba de calidad), no es que se acabó lo gratis.
+export type PedidoDePago = { proveedor: IdProveedor; modelo: string; costoEstimadoSoles: number; hoySoles: number; topeDiaSoles: number; elegido?: boolean }
 
 export type OpcionesConsulta = {
   tarea: Tarea
@@ -174,7 +175,7 @@ export async function consultarIA(o: OpcionesConsulta): Promise<ResultadoConsult
       continue
     }
     if (decision.tipo === 'confirmar') {
-      const acepta = await o.confirmarPago({ proveedor: config.id, modelo: config.modelo, costoEstimadoSoles, hoySoles: gasto.hoySoles, topeDiaSoles: gasto.topeDiaSoles })
+      const acepta = await o.confirmarPago({ proveedor: config.id, modelo: config.modelo, costoEstimadoSoles, hoySoles: gasto.hoySoles, topeDiaSoles: gasto.topeDiaSoles, elegido: modo !== 'auto' })
       if (!acepta) throw new ErrorIA('limite', 'No se usó la IA de pago. Puedes intentarlo mañana, cuando se renueve lo gratis.')
       await marcarPagoConfirmado(ahora)
     }

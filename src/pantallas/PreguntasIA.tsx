@@ -6,7 +6,7 @@ import { aprobarPregunta, aprobarTodas, generarPreguntas, piezasDelTema, type Pi
 import { borrarPregunta, editarPregunta } from '../datos/temario.ts'
 import { NOMBRES_TIPO_ACTIVIDAD, type Tarjeta, type Tema } from '../datos/tipos.ts'
 import { PREGUNTAS_POR_TROZO } from '../ia/preguntas.ts'
-import { NOMBRES_PROVEEDOR } from '../ia/tipos.ts'
+import { NOMBRES_PROVEEDOR, textoDeError } from '../ia/tipos.ts'
 import { solesLegible } from '../ia/precios.ts'
 import { useConfirmarPago } from './ConfirmarPago.tsx'
 
@@ -44,9 +44,10 @@ export function CrearConIA({ tema }: { tema: Tema }) {
       const costo = r.consulta.dePago ? ` Costó ${solesLegible(r.consulta.costoSoles)}.` : ' Fue gratis.'
       setAviso({ tipo: 'ok', texto: `Listo: ${r.creadas} preguntas nuevas con ${NOMBRES_PROVEEDOR[r.consulta.proveedor]}.${costo} Revísalas abajo.` })
     } catch (e) {
-      setAviso({ tipo: 'error', texto: e instanceof Error ? e.message : 'No se pudieron crear las preguntas.' })
+      setAviso({ tipo: 'error', texto: textoDeError(e) })
+    } finally {
+      setTrabajando(undefined)
     }
-    setTrabajando(undefined)
   }
 
   const faltan = piezas.filter((p) => !p.hecha).length

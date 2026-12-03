@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { PedidoDePago } from '../datos/ia.ts'
 import { infoModelo, solesLegible } from '../ia/precios.ts'
 import { NOMBRES_PROVEEDOR } from '../ia/tipos.ts'
@@ -18,11 +18,17 @@ export function useConfirmarPago() {
       setPedido(p)
     })
 
+  // Al aparecer, se lleva a la vista: si queda fuera de la pantalla, la consulta espera sin que se note.
+  const caja = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (pedido) caja.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [pedido])
+
   const aviso = pedido ? (
-    <div className="tarjeta peligro pila" role="alertdialog" aria-label="Confirmar gasto">
+    <div ref={caja} className="tarjeta peligro pila" role="alertdialog" aria-label="Confirmar gasto">
       <strong>Esto cuesta dinero real</strong>
       <p className="sin-margen">
-        No queda IA gratis disponible. Para seguir hay que usar <strong>{NOMBRES_PROVEEDOR[pedido.proveedor]}</strong> ({infoModelo(pedido.modelo)?.nombre ?? pedido.modelo}), que se paga.
+        {pedido.elegido ? 'Vas a usar' : 'No queda IA gratis disponible. Para seguir hay que usar'} <strong>{NOMBRES_PROVEEDOR[pedido.proveedor]}</strong> ({infoModelo(pedido.modelo)?.nombre ?? pedido.modelo}), que se paga.
       </p>
       <p className="sin-margen">
         Esta consulta costaría como máximo <strong>{solesLegible(pedido.costoEstimadoSoles)}</strong>. Hoy llevas {solesLegible(pedido.hoySoles)} de tu tope de {solesLegible(pedido.topeDiaSoles)}.
@@ -35,5 +41,5 @@ export function useConfirmarPago() {
     </div>
   ) : null
 
-  return { confirmarPago, aviso }
+  return { confirmarPago, aviso, esperandoConfirmacion: pedido !== undefined }
 }

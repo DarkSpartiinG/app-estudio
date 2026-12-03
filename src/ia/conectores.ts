@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk'
-import { ErrorIA, type ConectorIA, type IdProveedor, type PeticionIA, type RespuestaIA } from './tipos.ts'
+import { conTiempoLimite, ErrorIA, textoDeError, type ConectorIA, type IdProveedor, type PeticionIA, type RespuestaIA } from './tipos.ts'
 
 // Conectores de cada proveedor. Todos devuelven lo mismo (texto + tokens usados) y traducen
 // los errores a un ErrorIA con un motivo claro.
@@ -11,8 +11,10 @@ async function pedir(fetchFn: Fetch, url: string, init: RequestInit, nombre: str
   let r: Response
   try {
     r = await fetchFn(url, init)
-  } catch {
-    throw new ErrorIA('red', `No se pudo conectar con ${nombre}. Revisa tu internet.`)
+  } catch (e) {
+    if (init.signal?.aborted) throw new ErrorIA('tiempo', `${nombre} no respondió a tiempo y se cortó la llamada.`)
+    // "Failed to fetch" / "Load failed": sin internet o el navegador bloqueó la llamada.
+    throw new ErrorIA('red', `No se pudo conectar con ${nombre}. Revisa tu internet (detalle: ${textoDeError(e)}).`)
   }
   if (r.ok) return r
   const cuerpo = await r.text().catch(() => '')
@@ -39,6 +41,7 @@ export function conectorGroq(clave: string, modelo: string, fetchFn: Fetch = fet
         'https://api.groq.com/openai/v1/chat/completions',
         {
           method: 'POST',
+          signal: p.senal,
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${clave}` },
           body: JSON.stringify({
             model: modelo,
@@ -75,6 +78,7 @@ export function conectorGemini(clave: string, modelo: string, fetchFn: Fetch = f
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:generateContent`,
         {
           method: 'POST',
+          signal: p.senal,
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': clave },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: p.sistema }] },
@@ -113,9 +117,11 @@ export type CrearClienteClaude = (clave: string) => Promise<ClienteClaude>
 
 // Se carga el SDK solo al usar Claude. "dangerouslyAllowBrowser": la app llama directo desde
 // el dispositivo con la clave que Miky escribió; no hay servidor que la guarde.
+// Sin reintentos automáticos y con 60 s de límite: así una llamada nunca se queda colgada
+// (el SDK, por defecto, espera hasta 10 minutos y reintenta).
 const clienteReal: CrearClienteClaude = async (clave) => {
   const { default: AnthropicSdk } = await import('@anthropic-ai/sdk')
-  return new AnthropicSdk({ apiKey: clave, dangerouslyAllowBrowser: true, maxRetries: 1 })
+  return new AnthropicSdk({ apiKey: clave, dangerouslyAllowBrowser: true, maxRetries: 0, timeout: 60_000 })
 }
 
 export function conectorClaude(clave: string, modelo: string, crearCliente: CrearClienteClaude = clienteReal): ConectorIA {
@@ -123,8 +129,15 @@ export function conectorClaude(clave: string, modelo: string, crearCliente: Crea
     proveedor: 'claude',
     modelo,
     async generar(p: PeticionIA): Promise<RespuestaIA> {
-      const { default: AnthropicSdk } = await import('@anthropic-ai/sdk')
-      const cliente = await crearCliente(clave)
+      let AnthropicSdk: typeof Anthropic
+      let cliente: ClienteClaude
+      try {
+        AnthropicSdk = (await import('@anthropic-ai/sdk')).default
+        cliente = await crearCliente(clave)
+      } catch (e) {
+        // Pasa si la app está desactualizada o sin internet y no pudo cargar la parte de Claude.
+        throw new ErrorIA('red', `No se pudo cargar la conexión con Claude. Revisa tu internet o actualiza la app (detalle: ${textoDeError(e)}).`)
+      }
       let respuesta: Anthropic.Message
       try {
         respuesta = await cliente.messages.create({
@@ -143,16 +156,21 @@ export function conectorClaude(clave: string, modelo: string, crearCliente: Crea
               { type: 'text' as const, text: m.texto },
             ],
           })),
-        })
+        }, { signal: p.senal })
       } catch (e) {
-        if (e instanceof AnthropicSdk.AuthenticationError || e instanceof AnthropicSdk.PermissionDeniedError) throw new ErrorIA('clave', 'Claude no aceptó la clave. Revísala en Ajustes.')
+        const detalle = textoDeError(e)
+        if (e instanceof AnthropicSdk.APIUserAbortError || e instanceof AnthropicSdk.APIConnectionTimeoutError) throw new ErrorIA('tiempo', 'Claude no respondió a tiempo y se cortó la llamada.')
+        if (e instanceof AnthropicSdk.AuthenticationError || e instanceof AnthropicSdk.PermissionDeniedError) throw new ErrorIA('clave', `Claude no aceptó la clave. Revísala en Ajustes (detalle: ${detalle}).`)
         if (e instanceof AnthropicSdk.RateLimitError) {
           const espera = Number(e.headers?.get?.('retry-after')) || undefined
-          throw new ErrorIA('limite', 'Se alcanzó el límite de uso de Claude.', espera)
+          throw new ErrorIA('limite', `Se alcanzó el límite de uso de Claude (detalle: ${detalle}).`, espera)
         }
-        if (e instanceof AnthropicSdk.APIConnectionError) throw new ErrorIA('red', 'No se pudo conectar con Claude. Revisa tu internet.')
-        if (e instanceof AnthropicSdk.APIError) throw new ErrorIA('servicio', `Claude respondió con un error ${e.status ?? ''}: ${e.message}`.trim())
-        throw e
+        if (e instanceof AnthropicSdk.APIConnectionError) throw new ErrorIA('red', `No se pudo conectar con Claude. Revisa tu internet (detalle: ${detalle}).`)
+        if (e instanceof AnthropicSdk.APIError && /credit balance/i.test(detalle)) {
+          throw new ErrorIA('servicio', `Tu cuenta de Anthropic no tiene saldo suficiente. Si acabas de cargarlo, espera unos minutos (detalle: ${detalle}).`)
+        }
+        if (e instanceof AnthropicSdk.APIError) throw new ErrorIA('servicio', `Claude respondió con un error ${e.status ?? ''}: ${detalle}`)
+        throw new ErrorIA('servicio', `Falló la llamada a Claude: ${detalle}`)
       }
       if (respuesta.stop_reason === 'refusal') throw new ErrorIA('rechazo', 'Claude no quiso responder esta consulta.')
       const texto = respuesta.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')
@@ -163,7 +181,6 @@ export function conectorClaude(clave: string, modelo: string, crearCliente: Crea
 }
 
 export function crearConector(proveedor: IdProveedor, clave: string, modelo: string): ConectorIA {
-  if (proveedor === 'groq') return conectorGroq(clave, modelo)
-  if (proveedor === 'gemini') return conectorGemini(clave, modelo)
-  return conectorClaude(clave, modelo)
+  const base = proveedor === 'groq' ? conectorGroq(clave, modelo) : proveedor === 'gemini' ? conectorGemini(clave, modelo) : conectorClaude(clave, modelo)
+  return conTiempoLimite(base)
 }
