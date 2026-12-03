@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from './db.ts'
 import { crearCurso } from './cursos.ts'
-import { subirPdf, partesDeFuente, type LectorPdf } from './fuentes.ts'
+import { subirPdf, partesDeFuente, textoDePaginas, volverADivisionDelPdf, type LectorPdf } from './fuentes.ts'
 import { guardarAjusteGasto, guardarProveedor, resumenGasto } from './ia.ts'
 import { aprobarIndice, descartarPropuesta, estimarIndice, pedirIndice } from './indice.ts'
 import { descartarEnBlanco } from './lectura.ts'
@@ -180,5 +180,18 @@ describe('pedir y aprobar', () => {
       ),
     ).rejects.toThrow(/página 5 está en "A" y en "B"/)
     expect(await temasDelCurso(cursoId)).toHaveLength(0)
+  })
+
+  it('se puede volver a la división del PDF sin perder lo leído de las imágenes ni los temas', async () => {
+    await db.paginas.update(`${fuenteId}:3`, { lectura: 'ia', textoImagen: 'Gráfico: la potencia crece con v³.' })
+    const { crear } = claudeFalso(propuestaDe10)
+    const p = await pedirIndice(fuenteId, { crear, ahora })
+    await aprobarIndice(fuenteId, p.temas, p.resumen)
+    await volverADivisionDelPdf(fuenteId, lectorDe(10))
+    const partes = await partesDeFuente(fuenteId)
+    expect(partes.map((x) => [x.titulo, x.desde, x.hasta, x.temaIds])).toEqual([['Todo', 1, 10, []]])
+    expect((await db.fuentes.get(fuenteId))?.metodo).toBe('bloques')
+    expect((await textoDePaginas(fuenteId, 3, 3))[0].texto).toContain('crece con v³')
+    expect(await temasDelCurso(cursoId)).toHaveLength(2)
   })
 })

@@ -78,6 +78,24 @@ export async function releerPdf(fuenteId: string, leer: LectorPdf, alAvanzar?: (
   await leerYGuardar(fuente, archivo.datos, leer, alAvanzar)
 }
 
+// Deja el PDF dividido como al subirlo (por su índice, sus títulos o en bloques), por ejemplo para
+// deshacer el índice de temas por IA. No toca el texto de las páginas ni lo que la IA leyó de las
+// imágenes, y no borra temas ni preguntas: solo cambian las partes (quedan sin tema asignado).
+export async function volverADivisionDelPdf(fuenteId: string, leer: LectorPdf, alAvanzar?: (h: number, t: number) => void): Promise<void> {
+  const [fuente, archivo] = await Promise.all([db.fuentes.get(fuenteId), db.archivos.get(fuenteId)])
+  if (!fuente || fuente.tipo !== 'pdf') throw new Error('La fuente no existe.')
+  if (!archivo) throw new Error('Falta el archivo de este PDF. Bórralo y vuelve a subirlo.')
+  const r = await leer(archivo.datos, alAvanzar)
+  const partes = aPartes(r.partes, fuente)
+  await db.transaction('rw', [db.fuentes, db.partes, db.generaciones], async () => {
+    const viejas = await db.partes.where('fuenteId').equals(fuenteId).primaryKeys()
+    await db.generaciones.where('parteId').anyOf(viejas).delete()
+    await db.partes.bulkDelete(viejas)
+    await db.partes.bulkAdd(partes)
+    await db.fuentes.update(fuenteId, { metodo: r.metodo })
+  })
+}
+
 // Guarda una foto (reducida) como una fuente de una sola "página".
 export async function subirImagen(cursoId: string, archivo: Blob, nombre: string, reducir: ReductorImagen, ahora = new Date()): Promise<string> {
   const datos = await reducir(archivo)

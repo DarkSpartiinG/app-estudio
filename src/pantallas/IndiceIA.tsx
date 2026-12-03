@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { aprobarIndice, descartarPropuesta, estimarIndice, pedirIndice, type EstimacionIndice } from '../datos/indice.ts'
+import { volverADivisionDelPdf } from '../datos/fuentes.ts'
 import type { Fuente, PropuestaIndice, Rango } from '../datos/tipos.ts'
+import { leerPdfEnNavegador } from '../fuentes/navegador.ts'
 import { PAGINAS_MAXIMAS_INDICE, paginasDeRangos, paginasSinTema, rangosATexto, rangosDePaginas, textoARangos } from '../ia/indice.ts'
 import { solesLegible } from '../ia/precios.ts'
 import { textoDeError } from '../ia/tipos.ts'
@@ -60,6 +62,7 @@ function Pedir({ fuente, aviso }: { fuente: Fuente; aviso: string }) {
           {yaTiene ? 'Volver a proponer el índice…' : 'Proponer un índice de temas…'}
         </button>
       )}
+      {fase.tipo === 'inicio' && yaTiene && <VolverAlPdf fuente={fuente} />}
       {fase.tipo === 'calculando' && <p className="sin-margen" role="status">Calculando el costo…</p>}
       {fase.tipo === 'confirmar' && <Costo e={fase.e} alCancelar={() => setFase({ tipo: 'inicio' })} alPedir={pedir} />}
       {fase.tipo === 'pidiendo' && (
@@ -70,6 +73,43 @@ function Pedir({ fuente, aviso }: { fuente: Fuente; aviso: string }) {
           {error} {/clave de Claude/.test(error) && <Link to="/ajustes" className="enlace-volver">Ir a Ajustes</Link>}
         </p>
       )}
+    </div>
+  )
+}
+
+// Deshace el índice por IA: el PDF vuelve a dividirse como al subirlo. Gratis (se hace en el celular).
+function VolverAlPdf({ fuente }: { fuente: Fuente }) {
+  const [abierto, setAbierto] = useState(false)
+  const [progreso, setProgreso] = useState<string>()
+  const [error, setError] = useState('')
+  if (!abierto) return <button type="button" className="boton-enlace" onClick={() => setAbierto(true)}>Volver a la división del PDF…</button>
+  return (
+    <div className="seccion">
+      <span>
+        Las carpetas vuelven a ser las partes del PDF (sus capítulos, o bloques de 10 páginas), sin tema asignado. Se conserva lo que Claude leyó de las
+        imágenes. Los temas que creó el índice y sus preguntas no se borran.
+      </span>
+      {error && <span className="error">{error}</span>}
+      <div className="fila-botones">
+        <button type="button" className="boton-secundario" disabled={progreso !== undefined} onClick={() => setAbierto(false)}>Cancelar</button>
+        <button
+          type="button"
+          className="boton-secundario"
+          disabled={progreso !== undefined}
+          onClick={async () => {
+            setError('')
+            setProgreso('Dividiendo…')
+            try {
+              await volverADivisionDelPdf(fuente.id, leerPdfEnNavegador, (h, t) => h % 10 === 0 && setProgreso(`Leyendo página ${h} de ${t}…`))
+            } catch (e) {
+              setError(textoDeError(e))
+              setProgreso(undefined)
+            }
+          }}
+        >
+          {progreso ?? 'Sí, volver a la división del PDF'}
+        </button>
+      </div>
     </div>
   )
 }

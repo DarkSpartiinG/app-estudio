@@ -135,6 +135,7 @@ Decisiones de Miky:
 - La IA devuelve temas con sus rangos de páginas, un resumen de cada tema, un resumen del documento (para las preguntas de la parte 3) y las páginas sin contenido. La respuesta se revisa: páginas inexistentes o repetidas se descartan.
 - La propuesta se guarda en la fuente hasta que Miky la apruebe o la descarte (no se paga dos veces). Miky puede cambiar nombres y páginas ("3-10, 15") y desmarcar temas; la app avisa de las páginas que quedan sin tema y no deja una página en dos temas.
 - Al aprobar: se crea un tema por cada uno (si ya existe uno con el mismo nombre en el curso, se usa ese), las partes del PDF se reemplazan por las del índice y se borran los registros de "ya generado" de las partes viejas. Las preguntas no se tocan.
+- "Volver a la división del PDF…" (en la tarjeta del índice, gratis): las partes vuelven a ser las del PDF, sin tema. Conserva lo leído de las imágenes; no borra temas ni preguntas.
 - Carpetas: cada tema (o cada capítulo, en los libros grandes) es una carpeta cerrada con su nombre, cuántas páginas tiene y su tema. Al abrirla se ven las miniaturas de sus páginas (de a 12, dibujadas en el celular) y, al tocar una, la página en grande con su texto. La carpeta aparte "Sin contenido u omitidas" (cerrada, con borde punteado) junta las páginas sin contenido, las omitidas y las que no quedaron en ningún tema.
 
 ### Hito 4.5: informe de proveedores de IA (27 de noviembre de 2026)
