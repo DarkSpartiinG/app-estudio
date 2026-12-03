@@ -59,6 +59,8 @@ export type Tema = {
   orden: number // 0, 1, 2... dentro del curso
   enfoque: Enfoque
   creado: string
+  // Tema previo que sugirió la IA (no está en las fuentes de Miky): se crea vacío y marcado.
+  sugeridoPorIA?: { motivo: string }
 }
 
 // ---- Fuentes (hito 4b) ----
@@ -86,7 +88,9 @@ export type MetodoPartes = 'indice' | 'titulos' | 'bloques' | 'ia'
 export type Rango = { desde: number; hasta: number }
 export type TemaPropuesto = { nombre: string; rangos: Rango[]; resumen: string }
 // Índice que propuso la IA y que Miky todavía no aprueba (se guarda para no pagarlo dos veces).
-export type PropuestaIndice = { resumen: string; temas: TemaPropuesto[]; sinContenido: number[]; fecha: string; costoSoles: number }
+// Tema previo que el documento da por sabido y no explica: sugerencia de la IA, sin páginas.
+export type TemaSugerido = { nombre: string; motivo: string; antesDe: string }
+export type PropuestaIndice = { resumen: string; temas: TemaPropuesto[]; sinContenido: number[]; sugeridos?: TemaSugerido[]; fecha: string; costoSoles: number }
 
 export type Fuente = {
   id: string

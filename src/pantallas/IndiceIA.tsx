@@ -148,6 +148,8 @@ type Fila = { marcado: boolean; nombre: string; paginas: string; resumen: string
 
 function Revision({ fuente, propuesta, alAprobar }: { fuente: Fuente; propuesta: PropuestaIndice; alAprobar: (aviso: string) => void }) {
   const [filas, setFilas] = useState<Fila[]>(() => propuesta.temas.map((t) => ({ marcado: true, nombre: t.nombre, paginas: rangosATexto(t.rangos), resumen: t.resumen })))
+  // Temas previos sugeridos por la IA: vienen desmarcados (Miky decide si los quiere).
+  const [sugeridos, setSugeridos] = useState(() => (propuesta.sugeridos ?? []).map((x) => ({ ...x, marcado: false })))
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [descartando, setDescartando] = useState(false)
@@ -166,7 +168,8 @@ function Revision({ fuente, propuesta, alAprobar }: { fuente: Fuente; propuesta:
   )
   const marcadas = filas.map((f, i) => ({ ...f, ...leidas[i] })).filter((f) => f.marcado)
   const sinTema = paginasSinTema(marcadas, propuesta.sinContenido, fuente.paginas)
-  const hayErrores = marcadas.some((f) => f.error || !f.nombre.trim())
+  const sugeridosMarcados = sugeridos.filter((x) => x.marcado)
+  const hayErrores = marcadas.some((f) => f.error || !f.nombre.trim()) || sugeridosMarcados.some((x) => !x.nombre.trim())
 
   const cambiar = (i: number, cambio: Partial<Fila>) => setFilas((l) => l.map((f, j) => (j === i ? { ...f, ...cambio } : f)))
 
@@ -178,8 +181,9 @@ function Revision({ fuente, propuesta, alAprobar }: { fuente: Fuente; propuesta:
         fuente.id,
         marcadas.map((f) => ({ nombre: f.nombre, rangos: f.rangos, resumen: f.resumen })),
         propuesta.resumen,
+        sugeridosMarcados.map(({ nombre, motivo, antesDe }) => ({ nombre, motivo, antesDe })),
       )
-      const partes = [r.creados > 0 && `se ${r.creados === 1 ? 'creó 1 tema' : `crearon ${r.creados} temas`}`, r.reutilizados > 0 && `${r.reutilizados} ya ${r.reutilizados === 1 ? 'existía' : 'existían'} y se ${r.reutilizados === 1 ? 'usó' : 'usaron'}`].filter(Boolean)
+      const partes = [r.creados > 0 && `se ${r.creados === 1 ? 'creó 1 tema' : `crearon ${r.creados} temas`}`, r.reutilizados > 0 && `${r.reutilizados} ya ${r.reutilizados === 1 ? 'existía' : 'existían'} y se ${r.reutilizados === 1 ? 'usó' : 'usaron'}`, r.sugeridos > 0 && `${r.sugeridos === 1 ? 'se agregó 1 tema sugerido' : `se agregaron ${r.sugeridos} temas sugeridos`} por la IA (sin páginas)`].filter(Boolean)
       alAprobar(`Índice aprobado: ${partes.join(' y ')}. Abajo están las carpetas de cada tema.`)
     } catch (e) {
       setError(textoDeError(e))
@@ -230,6 +234,32 @@ function Revision({ fuente, propuesta, alAprobar }: { fuente: Fuente; propuesta:
         )
       })}
 
+      {sugeridos.length > 0 && (
+        <div className="pila sugerencias-ia">
+          <span className="etiqueta-ia">💡 Sugerencia de IA · sin páginas en tus fuentes</span>
+          <p className="tenue sin-margen">
+            Conocimientos previos que tus diapositivas dan por sabidos. Si marcas uno, se crea como tema vacío, marcado "sugerido por IA". Sus preguntas
+            saldrían solo del conocimiento de la IA, así que se piden aparte y con aviso.
+          </p>
+          {sugeridos.map((x, i) => (
+            <div key={i} className={`seccion${x.marcado ? '' : ' desmarcada'}`}>
+              <label className="fila-check sin-margen">
+                <input type="checkbox" checked={x.marcado} onChange={() => setSugeridos((l) => l.map((y, j) => (j === i ? { ...y, marcado: !y.marcado } : y)))} />
+                <span className="tenue">{x.marcado ? 'Se creará (vacío)' : 'No se creará'}</span>
+              </label>
+              <input
+                aria-label={`Nombre del tema sugerido ${i + 1}`}
+                value={x.nombre}
+                disabled={!x.marcado}
+                onChange={(e) => setSugeridos((l) => l.map((y, j) => (j === i ? { ...y, nombre: e.target.value } : y)))}
+              />
+              <span className="tenue">Antes de: "{x.antesDe}"</span>
+              {x.motivo && <span className="tenue">Por qué: {x.motivo}</span>}
+            </div>
+          ))}
+        </div>
+      )}
+
       {propuesta.sinContenido.length > 0 && (
         <p className="tenue sin-margen">Sin contenido de estudio (no se usan): {listaDePaginas(propuesta.sinContenido)}.</p>
       )}
@@ -253,7 +283,9 @@ function Revision({ fuente, propuesta, alAprobar }: { fuente: Fuente; propuesta:
         <div className="fila-botones">
           <button type="button" className="boton-peligro-suave" onClick={() => setDescartando(true)}>Descartar</button>
           <button type="button" className="boton-secundario" disabled={ocupado || hayErrores || marcadas.length === 0} onClick={aprobar}>
-            {ocupado ? 'Creando…' : `Aprobar y crear ${marcadas.length} ${marcadas.length === 1 ? 'tema' : 'temas'}`}
+            {ocupado
+              ? 'Creando…'
+              : `Aprobar y crear ${marcadas.length} ${marcadas.length === 1 ? 'tema' : 'temas'}${sugeridosMarcados.length ? ` (+${sugeridosMarcados.length} sugerido${sugeridosMarcados.length === 1 ? '' : 's'})` : ''}`}
           </button>
         </div>
       )}

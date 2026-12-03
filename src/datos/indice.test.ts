@@ -151,7 +151,7 @@ describe('pedir y aprobar', () => {
       ],
       p.resumen,
     )
-    expect(r).toEqual({ creados: 1, reutilizados: 1 })
+    expect(r).toEqual({ creados: 1, reutilizados: 1, sugeridos: 0 })
     const temas = await temasDelCurso(cursoId)
     expect(temas.map((t) => t.nombre)).toEqual(['curva de POTENCIA', 'Potencia del viento'])
     const partes = await partesDeFuente(fuenteId)
@@ -193,5 +193,30 @@ describe('pedir y aprobar', () => {
     expect((await db.fuentes.get(fuenteId))?.metodo).toBe('bloques')
     expect((await textoDePaginas(fuenteId, 3, 3))[0].texto).toContain('crece con v³')
     expect(await temasDelCurso(cursoId)).toHaveLength(2)
+  })
+
+  it('los temas previos sugeridos se crean vacíos, marcados y antes del tema que los necesita', async () => {
+    const { crear } = claudeFalso({
+      ...propuestaDe10,
+      temas_previos: [
+        { nombre: 'Energía cinética', antes_de: 'Potencia del viento', motivo: 'La potencia sale de la energía cinética del aire.' },
+        { nombre: 'Curva de potencia', antes_de: 'X', motivo: 'repetido: no entra' },
+        { nombre: 'Aerodinámica básica', antes_de: 'no existe', motivo: 'Para entender la sustentación.' },
+      ],
+    })
+    const p = await pedirIndice(fuenteId, { crear, ahora })
+    expect(p.sugeridos?.map((x) => [x.nombre, x.antesDe])).toEqual([
+      ['Energía cinética', 'Potencia del viento'],
+      ['Aerodinámica básica', 'Potencia del viento'], // sin tema válido: antes del primero
+    ])
+    // Miky marca solo el primero.
+    const r = await aprobarIndice(fuenteId, p.temas, p.resumen, [p.sugeridos![0]])
+    expect(r).toEqual({ creados: 2, reutilizados: 0, sugeridos: 1 })
+    const temas = await temasDelCurso(cursoId)
+    expect(temas.map((t) => t.nombre)).toEqual(['Energía cinética', 'Potencia del viento', 'Curva de potencia'])
+    expect(temas[0].sugeridoPorIA?.motivo).toMatch(/energía cinética/)
+    expect(temas[1].sugeridoPorIA).toBeUndefined()
+    // No tiene páginas.
+    expect((await partesDeFuente(fuenteId)).some((x) => x.temaIds.includes(temas[0].id))).toBe(false)
   })
 })

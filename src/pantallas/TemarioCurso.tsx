@@ -44,6 +44,7 @@ export default function TemarioCurso({ curso }: { curso: Curso }) {
           <div key={tema.id} className="tarjeta fila-tema">
             <Link to={`/cursos/${curso.id}/temas/${tema.id}`} className="fila-tema-enlace">
               <strong>{i + 1}. {tema.nombre}</strong>
+              {tema.sugeridoPorIA && <span className="etiqueta-ia">💡 Sugerido por IA · no está en tus fuentes</span>}
               <span className="tenue">
                 {suyas.length} {suyas.length === 1 ? 'pregunta' : 'preguntas'}
                 {a && (

@@ -62,6 +62,12 @@ function DetalleTema({ curso, tema, tarjetas: todas, otros }: Props) {
     <section className="pantalla">
       <Link to={`/cursos/${curso.id}`} className="enlace-volver">← {curso.nombre}</Link>
       <Renombrar tema={tema} />
+      {tema.sugeridoPorIA && (
+        <div className="pila sugerencias-ia">
+          <span className="etiqueta-ia">💡 Sugerido por IA · no está en tus fuentes</span>
+          {tema.sugeridoPorIA.motivo && <span className="tenue">Por qué: {tema.sugeridoPorIA.motivo}</span>}
+        </div>
+      )}
       {a && (
         <p className="tenue sin-margen">
           <span className={`estado estado-${a.estado}`}>{NOMBRES_ESTADO[a.estado]}</span>
