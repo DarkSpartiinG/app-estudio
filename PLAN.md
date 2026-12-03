@@ -127,6 +127,15 @@ Decisiones de Miky:
 - Claude las lee de 5 en 5 (cada respuesta entra en el límite de 60 s y la consulta queda muy por debajo de 100 mil tokens). Marca como "sin contenido" las portadas y similares. Cada tanda se guarda al llegar; si algo falla, lo leído queda y el resto vuelve a la lista.
 - Lo leído se suma al texto de la página: se ve en "Ver el texto" y ya lo usan las preguntas. Las páginas sin contenido no se mandan a la IA.
 - Si se usa "Volver a leer el PDF", se pierde lo leído de las imágenes.
+- Prueba de Miky en el celular (3 de diciembre de 2026): con un PDF de 62 diapositivas detectó 22 páginas con poco texto, leyó 18 (3 desmarcadas, 1 sin contenido) y costó S/ 0,02.
+
+**Parte 2, hecha (sin publicar): índice de temas por IA y carpetas.**
+- Pedido de Miky: la lista de partes era larga y engorrosa; quiere carpetas cerradas que se abren al tocarlas, con las diapositivas adentro, y una carpeta aparte para las páginas sin contenido u omitidas.
+- Tarjeta "Índice de temas con IA" (solo PDF de hasta 150 páginas y menos de 90 mil tokens): primero muestra el costo estimado y el máximo frente a los topes. Si quedan páginas con poco texto sin leer, avisa que conviene leerlas antes. Una sola consulta a Claude Haiku 5.5 con el documento entero (texto del PDF más lo leído de las imágenes; las páginas sin contenido no se mandan).
+- La IA devuelve temas con sus rangos de páginas, un resumen de cada tema, un resumen del documento (para las preguntas de la parte 3) y las páginas sin contenido. La respuesta se revisa: páginas inexistentes o repetidas se descartan.
+- La propuesta se guarda en la fuente hasta que Miky la apruebe o la descarte (no se paga dos veces). Miky puede cambiar nombres y páginas ("3-10, 15") y desmarcar temas; la app avisa de las páginas que quedan sin tema y no deja una página en dos temas.
+- Al aprobar: se crea un tema por cada uno (si ya existe uno con el mismo nombre en el curso, se usa ese), las partes del PDF se reemplazan por las del índice y se borran los registros de "ya generado" de las partes viejas. Las preguntas no se tocan.
+- Carpetas: cada tema (o cada capítulo, en los libros grandes) es una carpeta cerrada con su nombre, cuántas páginas tiene y su tema. Al abrirla se ven las miniaturas de sus páginas (de a 12, dibujadas en el celular) y, al tocar una, la página en grande con su texto. La carpeta aparte "Sin contenido u omitidas" (cerrada, con borde punteado) junta las páginas sin contenido, las omitidas y las que no quedaron en ningún tema.
 
 ### Hito 4.5: informe de proveedores de IA (27 de noviembre de 2026)
 

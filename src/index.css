@@ -332,3 +332,17 @@ progress { width: 100%; height: 10px; accent-color: var(--acento); }
   .menu-item.active { background: #222838; }
   .contenido { flex: 1; padding: 32px 24px; }
 }
+/* Carpetas de temas o capítulos de un PDF (hito 5b) */
+.carpeta { padding: 0; }
+.carpeta > summary { list-style: none; display: flex; gap: 12px; align-items: center; padding: 14px 16px; cursor: pointer; }
+.carpeta > summary::-webkit-details-marker { display: none; }
+.carpeta-icono { font-size: 1.6rem; line-height: 1; }
+.carpeta-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.carpeta-texto .tenue { margin: 0; font-size: 0.9rem; }
+.carpeta-contenido { padding: 0 16px 16px; }
+.carpeta.apartada { border-style: dashed; }
+button.miniatura { background: none; color: inherit; font: inherit; text-align: left; }
+.miniatura.elegida { border-color: var(--acento); outline: 2px solid var(--acento); }
+.miniatura-cargando { aspect-ratio: 16 / 9; display: flex; align-items: center; justify-content: center; color: var(--tenue); background: var(--fondo); border-radius: 6px; }
+.pagina-grande { width: 100%; height: auto; border-radius: 8px; background: #fff; }
+.seccion.desmarcada > :not(label) { opacity: 0.5; }

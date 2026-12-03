@@ -80,7 +80,13 @@ export const NOMBRES_ESTADO_FUENTE: Record<EstadoFuente, string> = {
   'sin-archivo': 'Falta el archivo (vino de un respaldo sin fuentes)',
 }
 
-export type MetodoPartes = 'indice' | 'titulos' | 'bloques'
+// ia: índice de temas que propuso la IA y Miky aprobó (hito 5b)
+export type MetodoPartes = 'indice' | 'titulos' | 'bloques' | 'ia'
+
+export type Rango = { desde: number; hasta: number }
+export type TemaPropuesto = { nombre: string; rangos: Rango[]; resumen: string }
+// Índice que propuso la IA y que Miky todavía no aprueba (se guarda para no pagarlo dos veces).
+export type PropuestaIndice = { resumen: string; temas: TemaPropuesto[]; sinContenido: number[]; fecha: string; costoSoles: number }
 
 export type Fuente = {
   id: string
@@ -94,6 +100,8 @@ export type Fuente = {
   estado: EstadoFuente
   error?: string
   creado: string
+  resumen?: string // resumen del documento que hizo la IA al armar el índice (contexto para las preguntas)
+  propuestaIndice?: PropuestaIndice
 }
 
 export type ArchivoFuente = { fuenteId: string; datos: Blob }
@@ -122,6 +130,7 @@ export type Parte = {
   orden: number
   sugerirTema: boolean
   temaIds: string[]
+  resumen?: string // en las partes del índice por IA: de qué trata ese tema
 }
 
 // ---- Repaso (hito 3) ----
@@ -227,7 +236,7 @@ export type Consumo = {
   dia: string // día de estudio
   proveedor: 'groq' | 'gemini' | 'claude'
   modelo: string
-  tarea: 'preguntas' | 'calificar' | 'tutor' | 'prueba' | 'leer-imagenes'
+  tarea: 'preguntas' | 'calificar' | 'tutor' | 'prueba' | 'leer-imagenes' | 'indice'
   entrada: number // tokens
   salida: number
   dePago: boolean

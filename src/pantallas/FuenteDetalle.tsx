@@ -2,16 +2,19 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../datos/db.ts'
-import { archivoDeFuente, asignarTemas, borrarFuente, crearTemasDesdePartes, partesDeFuente, releerPdf, seEstaLeyendo, textoDeParte } from '../datos/fuentes.ts'
+import { archivoDeFuente, borrarFuente, crearTemasDesdePartes, partesDeFuente, releerPdf, seEstaLeyendo } from '../datos/fuentes.ts'
 import { temasDelCurso } from '../datos/temario.ts'
 import { NOMBRES_ESTADO_FUENTE, type Fuente, type Parte, type Tema } from '../datos/tipos.ts'
 import { leerPdfEnNavegador, tamanoLegible } from '../fuentes/navegador.ts'
+import Carpetas, { SelectorTema } from './Carpetas.tsx'
+import IndiceIA from './IndiceIA.tsx'
 import LeerImagenes from './LeerImagenes.tsx'
 
 const METODOS = {
   indice: 'según el índice del PDF',
   titulos: 'según los títulos detectados (el PDF no trae índice)',
   bloques: 'en bloques de 10 páginas (no se encontraron capítulos)',
+  ia: 'según el índice de temas que aprobaste',
 }
 
 export default function FuenteDetalle() {
@@ -54,22 +57,34 @@ function Detalle({ fuente, partes, temas, cursoNombre }: { fuente: Fuente; parte
 
       {fuente.tipo === 'pdf' && (fuente.estado === 'lista' || fuente.estado === 'sin-texto') && <LeerImagenes fuente={fuente} curso={cursoNombre} />}
 
+      {fuente.tipo === 'pdf' && (fuente.estado === 'lista' || fuente.estado === 'sin-texto') && <IndiceIA fuente={fuente} />}
+
       {fuente.tipo === 'pdf' && fuente.metodo && partes.length > 0 && (
         <>
+          <h2>{fuente.metodo === 'ia' ? 'Temas de este PDF' : 'Partes'}</h2>
           <p className="tenue sin-margen">
-            Dividido en {capitulos.length} partes {METODOS[fuente.metodo]}. Asigna cada parte a un tema: la IA usará solo las partes
-            del tema que le pidas.
+            {fuente.metodo === 'ia'
+              ? `Organizado en ${temasDistintos(capitulos)} temas ${METODOS.ia}. Toca una carpeta para ver sus páginas o cambiar su tema.`
+              : `Dividido en ${capitulos.length} partes ${METODOS[fuente.metodo]}. Toca una carpeta para ver sus páginas y asignarla a un tema: la IA usará solo las partes del tema que le pidas.`}
           </p>
-          <CrearTemas partes={capitulos} />
+          {fuente.metodo !== 'ia' && <CrearTemas partes={capitulos} />}
+          <Carpetas fuente={fuente} partes={partes} temas={temas} />
         </>
       )}
 
-      <h2>{fuente.tipo === 'pdf' ? 'Partes' : 'Tema de esta foto'}</h2>
-      {capitulos.map((c) => (
-        <FilaParte key={c.id} parte={c} secciones={partes.filter((p) => p.padreId === c.id)} temas={temas} fuente={fuente} />
-      ))}
+      {fuente.tipo === 'imagen' && (
+        <>
+          <h2>Tema de esta foto</h2>
+          {capitulos.map((c) => (
+            <div key={c.id} className="tarjeta pila">
+              <strong>{c.titulo}</strong>
+              {temas.length > 0 && <SelectorTema partes={[c]} temas={temas} />}
+            </div>
+          ))}
+        </>
+      )}
       {temas.length === 0 && (
-        <p className="tenue">Todavía no hay temas en este curso. {fuente.tipo === 'pdf' ? 'Créalos desde los capítulos (arriba) o' : 'Créalos'} en la pantalla del curso.</p>
+        <p className="tenue">Todavía no hay temas en este curso. {fuente.tipo === 'pdf' ? 'Créalos con el índice por IA, desde los capítulos (arriba) o' : 'Créalos'} en la pantalla del curso.</p>
       )}
 
       <h2>Borrar</h2>
@@ -78,89 +93,7 @@ function Detalle({ fuente, partes, temas, cursoNombre }: { fuente: Fuente; parte
   )
 }
 
-function SelectorTema({ parte, temas }: { parte: Parte; temas: Tema[] }) {
-  const actual = parte.temaIds.find((t) => temas.some((x) => x.id === t)) ?? ''
-  const extra = parte.temaIds.length - (actual ? 1 : 0)
-  return (
-    <label className="selector-tema">
-      <span className="tenue">Tema:</span>
-      <select
-        value={actual}
-        onChange={(e) => {
-          // Se cambia el tema principal y se conservan los demás (si una parte va en varios temas).
-          const otros = parte.temaIds.filter((t) => t !== actual)
-          void asignarTemas(parte.id, e.target.value ? [e.target.value, ...otros] : otros)
-        }}
-      >
-        <option value="">Sin tema</option>
-        {temas.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
-      </select>
-      {extra > 0 && <span className="tenue">y {extra} más</span>}
-    </label>
-  )
-}
-
-function FilaParte({ parte, secciones, temas, fuente }: { parte: Parte; secciones: Parte[]; temas: Tema[]; fuente: Fuente }) {
-  const [abierta, setAbierta] = useState(false)
-  return (
-    <div className="tarjeta pila">
-      <div className="fila-parte">
-        <strong>{parte.titulo}</strong>
-        {fuente.tipo === 'pdf' && <span className="tenue">{rango(parte)}</span>}
-      </div>
-      {temas.length > 0 && <SelectorTema parte={parte} temas={temas} />}
-      {fuente.tipo === 'pdf' && (
-        <button type="button" className="boton-enlace" onClick={() => setAbierta(!abierta)}>
-          {abierta ? 'Ocultar' : secciones.length ? `Ver ${secciones.length} secciones y el texto` : 'Ver el texto'}
-        </button>
-      )}
-      {abierta && (
-        <div className="pila">
-          {secciones.length > 0 && (
-            <p className="tenue sin-margen">Si el capítulo tiene un tema, sus secciones van con él. Asigna una sección aparte solo si quieres separarla.</p>
-          )}
-          {secciones.map((s) => (
-            <div key={s.id} className="seccion">
-              <div className="fila-parte">
-                <span>{s.titulo}</span>
-                <span className="tenue">{rango(s)}</span>
-              </div>
-              {temas.length > 0 && <SelectorTema parte={s} temas={temas} />}
-            </div>
-          ))}
-          <VistaTexto parte={parte} />
-        </div>
-      )}
-    </div>
-  )
-}
-
-const rango = (p: Parte) => (p.desde === p.hasta ? `p. ${p.desde}` : `pp. ${p.desde}–${p.hasta}`)
-
-// Muestra el comienzo del texto sacado, para revisar que se leyó bien.
-function VistaTexto({ parte }: { parte: Parte }) {
-  const [texto, setTexto] = useState<string>()
-  useEffect(() => {
-    let vigente = true
-    textoDeParte(parte.id).then((paginas) => {
-      if (!vigente) return
-      const junto = paginas
-        .map((p) => (p.lectura === 'vacia' ? `— Página ${p.numero} — (sin contenido de estudio: no se usa)` : `— Página ${p.numero} —\n${p.texto}`))
-        .join('\n\n')
-      setTexto(junto.length > 2500 ? `${junto.slice(0, 2500)}…` : junto)
-    })
-    return () => {
-      vigente = false
-    }
-  }, [parte.id])
-  if (texto === undefined) return null
-  return (
-    <details className="vista-texto">
-      <summary>Texto que se sacó de esta parte (comienzo)</summary>
-      <pre>{texto || 'Esta parte no tiene texto.'}</pre>
-    </details>
-  )
-}
+const temasDistintos = (partes: Parte[]) => new Set(partes.map((p) => p.titulo)).size
 
 function CrearTemas({ partes }: { partes: Parte[] }) {
   const navigate = useNavigate()

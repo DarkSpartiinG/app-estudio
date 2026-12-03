@@ -3,7 +3,7 @@
 
 export type IdProveedor = 'groq' | 'gemini' | 'claude'
 
-export type Tarea = 'preguntas' | 'calificar' | 'tutor' | 'prueba' | 'leer-imagenes'
+export type Tarea = 'preguntas' | 'calificar' | 'tutor' | 'prueba' | 'leer-imagenes' | 'indice'
 
 // "ancho" y "alto" (en píxeles), si se conocen, sirven para estimar el costo de la imagen antes de enviarla.
 export type ImagenIA = { mime: string; base64: string; ancho?: number; alto?: number }
