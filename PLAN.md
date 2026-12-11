@@ -1,6 +1,6 @@
 # Plan de la versión 1: app personal de estudio
 
-Fecha: 27 de noviembre de 2026 · Actualizado: 11 de diciembre de 2026 · Estado: **hitos 5 y 5b publicados en GitHub (3 de diciembre de 2026).** Cambios de interfaz: **etapa 1 publicada y aprobada por Miky en el celular**; el menú y el arrastre de temas también; **la etapa 2 (carpetas) está publicada.** El **rediseño visual, fase 1 (tema oscuro), está publicado**, pero a Miky le pareció tímido. La **fase 1B (luces y cristal)** está hecha en Hoy y en un curso, sin publicar: espera su visto bueno antes de seguir con las demás pantallas. Del hito 5 falta probar Groq y Gemini con las claves de Miky. App en https://darkspartiing.github.io/app-estudio/.
+Fecha: 27 de noviembre de 2026 · Actualizado: 11 de diciembre de 2026 · Estado: **hitos 5 y 5b publicados en GitHub (3 de diciembre de 2026).** Cambios de interfaz: **etapa 1 publicada y aprobada por Miky en el celular**; el menú y el arrastre de temas también; **la etapa 2 (carpetas) está publicada.** El **rediseño visual, fase 1 (tema oscuro), está publicado**, pero a Miky le pareció tímido. La **fase 1B (luces y cristal)** está publicada en Hoy y en un curso; faltan las demás pantallas, que esperan su visto bueno. Del hito 5 falta probar Groq y Gemini con las claves de Miky. App en https://darkspartiing.github.io/app-estudio/.
 
 ---
 
@@ -196,7 +196,7 @@ Solo estilo, a partir de una imagen de Miky (no está en el repositorio). No cam
 - **Lectura:** `src/estilo/estilo.test.ts` falla si un texto queda con contraste menor a 4,5 o si aparece un color fuera de `tokens.css`.
 - **En espera:** monedas, "AI Insight", foto y etiqueta UNI, micrófono, Agenda con calendario, pantalla y botón central del Tutor, esfera animada, tema claro. El ícono de la app sigue con los colores anteriores.
 
-### Rediseño visual, fase 1B: luces y cristal (11 de diciembre de 2026; hecha solo en Hoy y un curso, sin publicar)
+### Rediseño visual, fase 1B: luces y cristal (11 de diciembre de 2026; publicada solo en Hoy y un curso)
 
 - **Luces de fondo** rojas y azules, fijas, hechas con degradados. El azul es solo luz; el rojo sigue siendo el único acento.
 - **Cristal:** degradado translúcido, filo de arriba claro y sombra, sin desenfoque. El desenfoque real queda en la barra, los avisos, los menús y las dos tarjetas grandes de Hoy; su nivel es una sola variable (`--nivel-desenfoque` en `tokens.css`; 0px lo apaga).
@@ -205,8 +205,22 @@ Solo estilo, a partir de una imagen de Miky (no está en el repositorio). No cam
 - **Hoy:** dos tarjetas (repaso, con círculo de avance del día, y "Aprender algo nuevo") y atajos a los 3 cursos activos con examen más cercano. Corregido "unos 1 minutos" (`src/piezas/textos.ts`).
 - **Curso:** botón redondo para volver, círculo grande de preparación, íconos en recuadros de cristal y explicaciones largas en "Más información". Los costos nunca van plegados.
 - **Contraste:** medido en los píxeles de las capturas (mínimo 5,0 en Hoy y 6,1 en un curso) y en `estilo.test.ts` sobre la zona más iluminada.
-- **Las demás pantallas** heredan el fondo, las tarjetas y los botones, pero todavía no se rediseñan: Cursos, una fuente, diapositivas, tema, repaso, Ajustes y formularios.
+- **Las demás pantallas** heredan el fondo, las tarjetas y los botones, pero todavía no se rediseñan.
 - **Capturas:** Claude usa un navegador aparte, sin ventana y con datos inventados, fuera del proyecto. No toca el de Miky.
+
+**Falta (no empezar sin el visto bueno de Miky):**
+- [ ] Cursos: un solo panel con filas, como "Tus cursos" en Hoy.
+- [ ] Una carpeta: botón redondo para volver.
+- [ ] Una fuente: botón redondo para volver, menos texto a la vista ("Más información") y "Abrir el PDF" más discreto. Los costos siguen siempre visibles. Corregir "PDF de 1 páginas".
+- [ ] Diapositivas y página en grande.
+- [ ] Capítulos.
+- [ ] Un tema y sus preguntas.
+- [ ] Repaso.
+- [ ] Ajustes.
+- [ ] Formulario de curso.
+- [ ] Tutor y Agenda: solo heredan el estilo; su contenido sigue en espera.
+
+**Pregunta pendiente para Miky:** ¿el ícono de la app pasa de azul a rojo?
 
 ### Hito 4.5: informe de proveedores de IA (27 de noviembre de 2026)
 
