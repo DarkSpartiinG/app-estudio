@@ -13,15 +13,16 @@ import Tutor from './pantallas/Tutor.tsx'
 import Agenda from './pantallas/Agenda.tsx'
 import Ajustes from './pantallas/Ajustes.tsx'
 import AvisoActualizacion from './AvisoActualizacion.tsx'
+import { Icono, type NombreIcono } from './piezas/Icono.tsx'
 import AvisosDeshacer from './piezas/AvisosDeshacer.tsx'
 
 // Menú principal. Curso se abre desde Cursos y Sesión desde Hoy.
-const menu = [
-  { ruta: '/hoy', nombre: 'Hoy', icono: '☀' },
-  { ruta: '/cursos', nombre: 'Cursos', icono: '▤' },
-  { ruta: '/tutor', nombre: 'Tutor', icono: '✦' },
-  { ruta: '/agenda', nombre: 'Agenda', icono: '▦' },
-  { ruta: '/ajustes', nombre: 'Ajustes', icono: '⚙' },
+const menu: { ruta: string; nombre: string; icono: NombreIcono }[] = [
+  { ruta: '/hoy', nombre: 'Hoy', icono: 'casa' },
+  { ruta: '/cursos', nombre: 'Cursos', icono: 'libro' },
+  { ruta: '/tutor', nombre: 'Tutor', icono: 'chispa' },
+  { ruta: '/agenda', nombre: 'Agenda', icono: 'calendario' },
+  { ruta: '/ajustes', nombre: 'Ajustes', icono: 'ajustes' },
 ]
 
 export default function App() {
@@ -31,7 +32,7 @@ export default function App() {
         <span className="marca">Estudio</span>
         {menu.map((m) => (
           <NavLink key={m.ruta} to={m.ruta} className="menu-item">
-            <span className="menu-icono" aria-hidden="true">{m.icono}</span>
+            <Icono nombre={m.icono} />
             <span>{m.nombre}</span>
           </NavLink>
         ))}

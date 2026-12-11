@@ -123,7 +123,7 @@ export default function FuentesCurso({ curso, carpeta }: { curso: Curso; carpeta
       {hayCarpetas && !moviendo && (
         <Rejilla>
           {carpetas.map((c) => (
-            <Rectangulito key={c.id} a={`/cursos/${curso.id}/carpetas/${c.id}`} icono="📁" titulo={c.nombre} detalle={cuantosArchivos(reparto.porCarpeta.get(c.id)?.length ?? 0)} />
+            <Rectangulito key={c.id} a={`/cursos/${curso.id}/carpetas/${c.id}`} icono="carpeta" titulo={c.nombre} detalle={cuantosArchivos(reparto.porCarpeta.get(c.id)?.length ?? 0)} />
           ))}
         </Rejilla>
       )}
@@ -134,7 +134,7 @@ export default function FuentesCurso({ curso, carpeta }: { curso: Curso; carpeta
             <Rectangulito
               key={f.id}
               a={`/cursos/${curso.id}/fuentes/${f.id}`}
-              icono={f.tipo === 'pdf' ? '📄' : '🖼'}
+              icono={f.tipo === 'pdf' ? 'documento' : 'foto'}
               titulo={f.nombre}
               detalle={detalleDe(f)}
               alerta={alertaDe(f)}

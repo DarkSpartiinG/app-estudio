@@ -5,6 +5,8 @@ import { db } from '../datos/db.ts'
 import { archivoDeFuente, textoDePaginas } from '../datos/fuentes.ts'
 import type { Fuente, PaginaFuente } from '../datos/tipos.ts'
 import { abrirDibujante, type Dibujante } from '../fuentes/navegador.ts'
+import { useRecordado } from '../piezas/useRecordado.ts'
+import { Icono } from '../piezas/Icono.tsx'
 import { paginasDeRangos, rangosATexto, textoARangos } from '../ia/indice.ts'
 import { textoDeError } from '../ia/tipos.ts'
 
@@ -169,7 +171,7 @@ function Miniatura(props: { numero: number; etiqueta?: string; dibujante?: Dibuj
         {url ? (
           <img src={url} alt="" onLoad={(e) => props.alMedir?.(`${e.currentTarget.naturalWidth} / ${e.currentTarget.naturalHeight}`)} />
         ) : (
-          <span aria-hidden="true">{fallo ? '⚠' : '…'}</span>
+          fallo ? <Icono nombre="alerta" /> : <span aria-hidden="true">…</span>
         )}
       </span>
       <span className="diapositiva-pie">
@@ -185,6 +187,8 @@ function Visor(props: { fuente: Fuente; numeros: number[]; numero: number; dibuj
   const { fuente, numeros, numero } = props
   const marco = useRef<HTMLDivElement>(null)
   const i = numeros.indexOf(numero)
+  // La página se ve con un poco menos de brillo, para que el blanco no deslumbre. Se recuerda la elección.
+  const [originales, setOriginales] = useRecordado('paginas-colores-originales', false)
   const texto = useLiveQuery(async () => ({ numero, pagina: (await textoDePaginas(fuente.id, numero, numero))[0] }), [fuente.id, numero])
   useEffect(() => marco.current?.focus(), [])
   useEffect(() => marco.current?.scrollTo(0, 0), [numero])
@@ -195,7 +199,8 @@ function Visor(props: { fuente: Fuente; numeros: number[]; numero: number; dibuj
           <strong>Página {numero} de {fuente.paginas}</strong>
           <button type="button" className="boton-secundario boton-corto" onClick={props.alCerrar}>Cerrar</button>
         </div>
-        <PaginaGrande key={numero} numero={numero} dibujante={props.dibujante} />
+        <PaginaGrande key={numero} numero={numero} dibujante={props.dibujante} suavizada={!originales} />
+        <button type="button" className="boton-enlace" aria-pressed={originales} onClick={() => setOriginales(!originales)}>{originales ? 'Suavizar el brillo' : 'Ver colores originales'}</button>
         <div className="fila-botones">
           <button type="button" className="boton-secundario" disabled={i <= 0} onClick={() => props.irA(numeros[i - 1])}>← Anterior</button>
           <button type="button" className="boton-secundario" disabled={i >= numeros.length - 1} onClick={() => props.irA(numeros[i + 1])}>Siguiente →</button>
@@ -211,9 +216,9 @@ function Visor(props: { fuente: Fuente; numeros: number[]; numero: number; dibuj
   )
 }
 
-function PaginaGrande({ numero, dibujante }: { numero: number; dibujante?: Dibujante }) {
+function PaginaGrande({ numero, dibujante, suavizada }: { numero: number; dibujante?: Dibujante; suavizada: boolean }) {
   const { url, fallo } = useImagen(dibujante, numero, LADO_PAGINA, true)
   if (fallo) return <p className="error">No se pudo mostrar la página: {fallo}</p>
   if (!url) return <div className="pagina-cargando" role="status">{dibujante ? 'Dibujando la página…' : 'Sin imagen'}</div>
-  return <img className="pagina-grande" src={url} alt={`Página ${numero}`} />
+  return <img className={`pagina-grande${suavizada ? ' suavizada' : ''}`} src={url} alt={`Página ${numero}`} />
 }

@@ -4,7 +4,9 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../datos/db.ts'
 import { borrarTemasVacios, crearTema, temasDelCurso, temasVacios, type TemaVacio } from '../datos/temario.ts'
 import type { Curso, Tarjeta } from '../datos/tipos.ts'
-import { avance, NOMBRES_ESTADO } from '../motor/avance.ts'
+import { avance } from '../motor/avance.ts'
+import { Circulo, EtiquetaEstado } from '../piezas/Estado.tsx'
+import { Icono } from '../piezas/Icono.tsx'
 import { SeccionPlegable } from '../piezas/Piezas.tsx'
 import { useRecordado } from '../piezas/useRecordado.ts'
 import OrganizarTemas from './OrganizarTemas.tsx'
@@ -69,14 +71,18 @@ export default function TemarioCurso({ curso }: { curso: Curso }) {
             return (
               <li key={tema.id}>
                 <Link to={`/cursos/${curso.id}/temas/${tema.id}`} className="fila-tema">
-                  <span className="fila-tema-nombre">
-                    {i + 1}. {tema.nombre}
-                    {tema.sugeridoPorIA && <span className="etiqueta-ia">💡 Sugerido por IA · no está en tus fuentes</span>}
+                  <Circulo valor={a?.porcentaje ?? null} nombre="Recuerdas hoy" />
+                  <span className="fila-tema-texto">
+                    <span className="fila-tema-nombre">
+                      {i + 1}. {tema.nombre}
+                      {tema.sugeridoPorIA && <span className="etiqueta-ia">Sugerido por IA · no está en tus fuentes</span>}
+                    </span>
+                    <span className="fila-tema-datos tenue">
+                      {a && <EtiquetaEstado estado={a.estado} />}
+                      {suyas.length > 0 && (suyas.length === 1 ? '1 pregunta' : `${suyas.length} preguntas`)}
+                    </span>
                   </span>
-                  <span className="fila-tema-datos tenue">
-                    {suyas.length > 0 && `${suyas.length} ${suyas.length === 1 ? 'pregunta' : 'preguntas'} · `}
-                    {a && <span className={`estado estado-${a.estado}`}>{NOMBRES_ESTADO[a.estado]}{a.porcentaje !== null && ` ${a.porcentaje}%`}</span>}
-                  </span>
+                  <Icono nombre="derecha" />
                 </Link>
               </li>
             )
@@ -118,7 +124,7 @@ function BorrarVacios({ curso }: { curso: Curso }) {
     <>
       {aviso && <p className="exito" role="status">{aviso}</p>}
       {vacios.length > 0 ? (
-        <button type="button" className="boton-peligro-suave" onClick={() => { setAviso(''); setAbierto(true) }}>Borrar temas vacíos… ({vacios.length})</button>
+        <button type="button" className="boton-peligro-suave" onClick={() => { setAviso(''); setAbierto(true) }}><Icono nombre="papelera" />Borrar temas vacíos… ({vacios.length})</button>
       ) : (
         !aviso && <p className="tenue sin-margen">No hay temas vacíos: todos tienen preguntas.</p>
       )}
@@ -178,6 +184,7 @@ function ElegirVacios({ curso, vacios, alCerrar }: { curso: Curso; vacios: TemaV
                 }
               }}
             >
+              <Icono nombre="papelera" />
               Sí, borrar {cuantos}
             </button>
           </div>
@@ -185,7 +192,7 @@ function ElegirVacios({ curso, vacios, alCerrar }: { curso: Curso; vacios: TemaV
       ) : (
         <div className="fila-botones">
           <button type="button" className="boton-secundario" onClick={() => alCerrar()}>Cancelar</button>
-          <button type="button" className="boton-peligro" disabled={marcados.length === 0} onClick={() => setConfirmando(true)}>Borrar {cuantos}…</button>
+          <button type="button" className="boton-peligro" disabled={marcados.length === 0} onClick={() => setConfirmando(true)}><Icono nombre="papelera" />Borrar {cuantos}…</button>
         </div>
       )}
     </div>

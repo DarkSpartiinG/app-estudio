@@ -25,7 +25,7 @@ export function useConfirmarPago() {
   }, [pedido])
 
   const aviso = pedido ? (
-    <div ref={caja} className="tarjeta peligro pila" role="alertdialog" aria-label="Confirmar gasto">
+    <div ref={caja} className="tarjeta sugerencia pila" role="alertdialog" aria-label="Confirmar gasto">
       <strong>Esto cuesta dinero real</strong>
       <p className="sin-margen">
         {pedido.elegido ? 'Vas a usar' : 'No queda IA gratis disponible. Para seguir hay que usar'} <strong>{NOMBRES_PROVEEDOR[pedido.proveedor]}</strong> ({infoModelo(pedido.modelo)?.nombre ?? pedido.modelo}), que se paga.
@@ -36,7 +36,7 @@ export function useConfirmarPago() {
       </p>
       <div className="fila-botones">
         <button type="button" className="boton-secundario" onClick={() => responder.current?.(false)}>No, esperar a mañana</button>
-        <button type="button" className="boton-peligro" onClick={() => responder.current?.(true)}>Sí, usar la de pago</button>
+        <button type="button" className="boton-principal" onClick={() => responder.current?.(true)}>Sí, usar la de pago</button>
       </div>
     </div>
   ) : null

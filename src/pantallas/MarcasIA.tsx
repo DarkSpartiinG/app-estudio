@@ -1,4 +1,5 @@
 import type { Tarjeta } from '../datos/tipos.ts'
+import { Icono } from '../piezas/Icono.tsx'
 import { segmentosIA, tieneAgregadoIA } from '../ia/marcas.ts'
 
 // Cómo se ve lo que añadió la IA y no está en las fuentes de Miky (hito 5b). Se ve al revisar y
@@ -29,7 +30,7 @@ export function AvisoIA({ tarjeta, completo }: { tarjeta: Pick<Tarjeta, 'pregunt
   return (
     <div className="pila aviso-ia">
       <span className="etiqueta-ia">
-        {a?.sinFuentes ? '💡 Tema sugerido por IA · nada de esto está en tus fuentes' : '⚠ Añadido por IA · no está en tus fuentes'}
+        {a?.sinFuentes ? 'Tema sugerido por IA · nada de esto está en tus fuentes' : 'Añadido por IA · no está en tus fuentes'}
       </span>
       {completo && a && a.notas.length > 0 && (
         <span className="tenue">
@@ -38,7 +39,7 @@ export function AvisoIA({ tarjeta, completo }: { tarjeta: Pick<Tarjeta, 'pregunt
       )}
       {a && a.datos.length > 0 && (
         <span className="dato-fuera">
-          🔢 {a.datos.length === 1 ? 'Número que no aparece' : 'Números que no aparecen'} en tus fuentes (puede ser un cálculo de la IA): {a.datos.join(' · ')}
+          <Icono nombre="alerta" /> {a.datos.length === 1 ? 'Número que no aparece' : 'Números que no aparecen'} en tus fuentes (puede ser un cálculo de la IA): {a.datos.join(' · ')}
         </span>
       )}
     </div>

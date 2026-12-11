@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db, nuevoId } from '../datos/db.ts'
 import { crearCurso, editarCurso, type DatosCurso } from '../datos/cursos.ts'
 import { NOMBRES_DIFICULTAD, TIPOS_ESTUDIO, type Curso, type Dificultad, type Examen, type TipoEstudio } from '../datos/tipos.ts'
+import { Icono } from '../piezas/Icono.tsx'
 
 const DIFICULTADES: Dificultad[] = [1, 2, 3, 4, 5]
 
@@ -175,7 +176,7 @@ function Formulario({ curso }: { curso?: Curso }) {
               aria-label={`Quitar ${e.nombre || 'examen'}`}
               onClick={() => setExamenes((lista) => lista.filter((_, j) => j !== i))}
             >
-              ✕
+              <Icono nombre="cerrar" />
             </button>
           </div>
         ))}

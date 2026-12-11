@@ -5,6 +5,7 @@ import type { Fuente, PropuestaIndice, Rango } from '../datos/tipos.ts'
 import { PAGINAS_MAXIMAS_INDICE, paginasDeRangos, paginasSinTema, rangosATexto, rangosDePaginas, textoARangos } from '../ia/indice.ts'
 import { solesLegible } from '../ia/precios.ts'
 import { textoDeError } from '../ia/tipos.ts'
+import { Icono } from '../piezas/Icono.tsx'
 
 // Índice de temas por IA (hito 5b, parte 2): costo antes de gastar → Claude propone temas con sus
 // páginas → Miky corrige nombres y páginas, desmarca lo que no quiere y aprueba. Solo entonces se crean.
@@ -97,7 +98,7 @@ function Costo({ e, alCancelar, alPedir }: { e: EstimacionIndice; alCancelar: ()
       )}
       <div className="fila-botones">
         <button type="button" className="boton-secundario" onClick={alCancelar}>Cancelar</button>
-        <button type="button" className="boton-peligro" disabled={!e.alcanza} onClick={alPedir}>
+        <button type="button" className="boton-principal" disabled={!e.alcanza} onClick={alPedir}>
           Pedir el índice a Claude (máx. {solesLegible(e.maximoSoles)})
         </button>
       </div>
@@ -195,7 +196,7 @@ function Revision({ fuente, propuesta, alAprobar }: { fuente: Fuente; propuesta:
 
       {sugeridos.length > 0 && (
         <div className="pila sugerencias-ia">
-          <span className="etiqueta-ia">💡 Sugerencia de IA · sin páginas en tus fuentes</span>
+          <span className="etiqueta-ia">Sugerencia de IA · sin páginas en tus fuentes</span>
           <p className="tenue sin-margen">
             Conocimientos previos que tus diapositivas dan por sabidos. Si marcas uno, se crea como tema vacío, marcado "sugerido por IA". Sus preguntas
             saldrían solo del conocimiento de la IA, así que se piden aparte y con aviso.
@@ -237,12 +238,12 @@ function Revision({ fuente, propuesta, alAprobar }: { fuente: Fuente; propuesta:
       {descartando ? (
         <div className="fila-botones">
           <button type="button" className="boton-secundario" onClick={() => setDescartando(false)}>No</button>
-          <button type="button" className="boton-peligro" onClick={() => descartarPropuesta(fuente.id)}>Sí, descartar (se pierde lo pagado)</button>
+          <button type="button" className="boton-peligro" onClick={() => descartarPropuesta(fuente.id)}><Icono nombre="papelera" />Sí, descartar (se pierde lo pagado)</button>
         </div>
       ) : (
         <div className="fila-botones">
-          <button type="button" className="boton-peligro-suave" onClick={() => setDescartando(true)}>Descartar</button>
-          <button type="button" className="boton-secundario" disabled={ocupado || hayErrores || marcadas.length === 0} onClick={aprobar}>
+          <button type="button" className="boton-peligro-suave" onClick={() => setDescartando(true)}><Icono nombre="papelera" />Descartar</button>
+          <button type="button" className="boton-principal" disabled={ocupado || hayErrores || marcadas.length === 0} onClick={aprobar}>
             {ocupado
               ? 'Creando…'
               : `Aprobar y crear ${marcadas.length} ${marcadas.length === 1 ? 'tema' : 'temas'}${sugeridosMarcados.length ? ` (+${sugeridosMarcados.length} sugerido${sugeridosMarcados.length === 1 ? '' : 's'})` : ''}`}
@@ -267,7 +268,7 @@ function FilaPlegada(props: { marcado: boolean; alMarcar: () => void; nombre: st
             <span className="tenue">{props.detalle}</span>
             {props.problema && <span className="error">{props.problema}</span>}
           </span>
-          <span className="flecha" aria-hidden="true">▸</span>
+          <Icono nombre="derecha" clase="flecha" />
         </button>
       </div>
       {abierta && <div className="plegado-contenido">{props.children}</div>}

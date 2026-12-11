@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../datos/db.ts'
@@ -10,6 +10,8 @@ import TemarioCurso from './TemarioCurso.tsx'
 import FuentesCurso from './FuentesCurso.tsx'
 import { useAhora, useMedidor } from './useMedidor.ts'
 import { avance } from '../motor/avance.ts'
+import { Circulo } from '../piezas/Estado.tsx'
+import { Icono } from '../piezas/Icono.tsx'
 import { SeccionPlegable } from '../piezas/Piezas.tsx'
 import { useRecordado } from '../piezas/useRecordado.ts'
 
@@ -36,13 +38,15 @@ function DetalleCurso({ curso }: { curso: TCurso }) {
   return (
     <section className="pantalla">
       <Link to="/cursos" className="enlace-volver">← Volver a Cursos</Link>
-      <div>
-        <h1>{curso.nombre}</h1>
-        <p className="tenue sin-margen">
-          {!activo && 'En mantenimiento · '}
-          {examen ? `${examen.nombre} ${textoDias(diasEntre(hoy, examen.fecha))}` : 'Sin examen próximo'}
-          {preparacion !== null && ` · Preparación ${preparacion}%`}
-        </p>
+      <div className="titulo-con-circulo">
+        <div>
+          <h1>{curso.nombre}</h1>
+          <p className="tenue sin-margen">
+            {!activo && 'En mantenimiento · '}
+            {examen ? `${examen.nombre} ${textoDias(diasEntre(hoy, examen.fecha))}` : 'Sin examen próximo'}
+          </p>
+        </div>
+        <Circulo valor={preparacion} nombre="Preparación" conNombre />
       </div>
 
       {activo && examenesTerminados(curso, hoy) && (
@@ -62,7 +66,7 @@ function DetalleCurso({ curso }: { curso: TCurso }) {
           <Dato nombre="Dificultad" valor={`${curso.dificultad} · ${NOMBRES_DIFICULTAD[curso.dificultad]}`} />
           <Dato nombre="Horas por semana" valor={String(curso.horasSemana).replace('.', ',')} />
           <Dato nombre="Meta de recuerdo" valor={`${Math.round(curso.metaRecuerdo * 100)}%`} />
-          <Dato nombre="Preparación (lo que recuerdas hoy)" valor={preparacion === null ? '—' : `${preparacion}%`} />
+          <Dato nombre="Preparación (lo que recuerdas hoy)" valor={<Circulo valor={preparacion} nombre="Preparación" />} />
         </div>
 
         <strong>Fechas de examen</strong>
@@ -101,7 +105,7 @@ function DetalleCurso({ curso }: { curso: TCurso }) {
   )
 }
 
-function Dato({ nombre, valor }: { nombre: string; valor: string }) {
+function Dato({ nombre, valor }: { nombre: string; valor: ReactNode }) {
   return (
     <div className="dato">
       <span className="tenue">{nombre}</span>
@@ -120,7 +124,7 @@ function ZonaBorrar({ curso }: { curso: TCurso }) {
 
   if (!abierta) {
     return (
-      <button className="boton-peligro-suave" onClick={() => setAbierta(true)}>Borrar curso…</button>
+      <button className="boton-peligro-suave" onClick={() => setAbierta(true)}><Icono nombre="papelera" />Borrar curso…</button>
     )
   }
 
@@ -143,6 +147,7 @@ function ZonaBorrar({ curso }: { curso: TCurso }) {
             navigate('/cursos', { replace: true })
           }}
         >
+          <Icono nombre="papelera" />
           Borrar para siempre
         </button>
       </div>

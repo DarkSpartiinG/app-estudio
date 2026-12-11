@@ -3,6 +3,8 @@ import { Link } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../datos/db.ts'
 import { aprobarPregunta, aprobarTodas, generarPreguntas, generarPreguntasSinFuentes, piezasDelTema, yaGeneradoSinFuentes, type Pieza } from '../datos/generar.ts'
+import { Etiqueta } from '../piezas/Estado.tsx'
+import { Icono } from '../piezas/Icono.tsx'
 import { borrarPregunta, editarPregunta } from '../datos/temario.ts'
 import { NOMBRES_TIPO_ACTIVIDAD, type Tarjeta, type Tema } from '../datos/tipos.ts'
 import { PREGUNTAS_POR_TROZO } from '../ia/preguntas.ts'
@@ -120,7 +122,7 @@ function CrearSinFuentes({ tema, hayProveedor }: { tema: Tema; hayProveedor: boo
       )}
       {avisado ? (
         <div className="tarjeta pila sugerencias-ia">
-          <span className="etiqueta-ia">⚠ Nada de esto está en tus fuentes</span>
+          <span className="etiqueta-ia">Nada de esto está en tus fuentes</span>
           <p className="sin-margen">
             Este tema lo sugirió la IA y no tiene páginas de tus fuentes. Sus {PREGUNTAS_POR_TROZO} preguntas saldrán solo del conocimiento de la IA, que
             puede equivocarse, y no hay nada tuyo con qué comprobarlas. Todas quedarán marcadas y "por revisar".
@@ -159,6 +161,7 @@ export function PorRevisar({ tarjetas, temaId }: { tarjetas: Tarjeta[]; temaId: 
 
 function FilaRevision({ tarjeta, fuente }: { tarjeta: Tarjeta; fuente?: string }) {
   const [editando, setEditando] = useState(false)
+  const [descartando, setDescartando] = useState(false)
   const [pregunta, setPregunta] = useState(tarjeta.pregunta)
   const [respuesta, setRespuesta] = useState(tarjeta.respuesta)
   const [error, setError] = useState('')
@@ -203,6 +206,7 @@ function FilaRevision({ tarjeta, fuente }: { tarjeta: Tarjeta; fuente?: string }
 
   return (
     <div className="tarjeta pila">
+      <Etiqueta tono="ambar">Por revisar</Etiqueta>
       <span className="tenue fila-pregunta-meta">
         {NOMBRES_TIPO_ACTIVIDAD[tarjeta.tipo]}
         {cita && ` · ${cita}`}
@@ -210,11 +214,21 @@ function FilaRevision({ tarjeta, fuente }: { tarjeta: Tarjeta; fuente?: string }
       <AvisoIA tarjeta={tarjeta} completo />
       <p className="sin-margen texto-pregunta-chica"><TextoConMarcas texto={tarjeta.pregunta} /></p>
       <p className="sin-margen tenue texto-respuesta"><TextoConMarcas texto={tarjeta.respuesta} /></p>
-      <div className="fila-botones">
-        <button type="button" className="boton-peligro-suave" onClick={() => borrarPregunta(tarjeta.id)}>Descartar</button>
-        <button type="button" className="boton-secundario" onClick={() => setEditando(true)}>Editar</button>
-        <button type="button" className="boton-secundario" onClick={() => aprobarPregunta(tarjeta.id)}>Aprobar</button>
-      </div>
+      {descartando ? (
+        <>
+          <p className="sin-margen">¿Descartar esta pregunta? Se borra para siempre.</p>
+          <div className="fila-botones">
+            <button type="button" className="boton-secundario" onClick={() => setDescartando(false)}>Cancelar</button>
+            <button type="button" className="boton-peligro" onClick={() => borrarPregunta(tarjeta.id)}><Icono nombre="papelera" />Sí, descartar</button>
+          </div>
+        </>
+      ) : (
+        <div className="fila-botones">
+          <button type="button" className="boton-peligro-suave" onClick={() => setDescartando(true)}><Icono nombre="papelera" />Descartar</button>
+          <button type="button" className="boton-secundario" onClick={() => setEditando(true)}>Editar</button>
+          <button type="button" className="boton-secundario" onClick={() => aprobarPregunta(tarjeta.id)}>Aprobar</button>
+        </div>
+      )}
     </div>
   )
 }

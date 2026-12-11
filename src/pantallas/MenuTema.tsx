@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type SyntheticEvent } from
 import { useLiveQuery } from 'dexie-react-hooks'
 import { borrarTema, moverTemaA, perdidasDelTema, renombrarTema, restaurarTema, type Perdidas } from '../datos/temario.ts'
 import type { Tema } from '../datos/tipos.ts'
+import { Icono } from '../piezas/Icono.tsx'
 import { ofrecerDeshacer } from '../piezas/deshacer.ts'
 
 // Menú de un tema en "Organizar": renombrar, mover o eliminar (siempre con confirmación).
@@ -53,7 +54,7 @@ export default function MenuTema({ tema, temas, alCerrar }: Props) {
             <button type="button" className="boton-secundario" onClick={() => setVista('renombrar')}>Renombrar</button>
             {temas.length > 1 && <button type="button" className="boton-secundario" onClick={() => setVista('mover')}>Mover…</button>}
             <button type="button" className="boton-secundario" onClick={alCerrar}>Cancelar</button>
-            <button type="button" className="boton-peligro-suave dialogo-separado" onClick={() => setVista('eliminar')}>Eliminar…</button>
+            <button type="button" className="boton-peligro-suave dialogo-separado" onClick={() => setVista('eliminar')}><Icono nombre="papelera" />Eliminar…</button>
           </>
         )}
         {vista === 'renombrar' && <Renombrar tema={tema} alCerrar={alCerrar} />}
@@ -166,7 +167,7 @@ function Eliminar({ tema, alCerrar }: Omit<Props, 'temas'>) {
       {error && <p className="error" role="alert">{error}</p>}
       <div className="fila-botones">
         <button type="button" className="boton-secundario" onClick={alCerrar}>Cancelar</button>
-        <button type="button" className="boton-peligro" disabled={!listo || !perdidas || ocupado} onClick={eliminar}>Sí, eliminar</button>
+        <button type="button" className="boton-peligro" disabled={!listo || !perdidas || ocupado} onClick={eliminar}><Icono nombre="papelera" />Sí, eliminar</button>
       </div>
     </>
   )

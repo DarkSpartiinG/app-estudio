@@ -1,6 +1,6 @@
 # Plan de la versión 1: app personal de estudio
 
-Fecha: 27 de noviembre de 2026 · Actualizado: 11 de diciembre de 2026 · Estado: **hitos 5 y 5b publicados en GitHub (3 de diciembre de 2026).** Cambios de interfaz: **etapa 1 publicada y aprobada por Miky en el celular**; el menú y el arrastre de temas también; **la etapa 2 (carpetas) está hecha, sin publicar.** Del hito 5 falta probar Groq y Gemini con las claves de Miky. App en https://darkspartiing.github.io/app-estudio/.
+Fecha: 27 de noviembre de 2026 · Actualizado: 11 de diciembre de 2026 · Estado: **hitos 5 y 5b publicados en GitHub (3 de diciembre de 2026).** Cambios de interfaz: **etapa 1 publicada y aprobada por Miky en el celular**; el menú y el arrastre de temas también; **la etapa 2 (carpetas) está publicada.** El **rediseño visual, fase 1 (tema oscuro), está hecho sin publicar**: falta que Miky lo pruebe. Del hito 5 falta probar Groq y Gemini con las claves de Miky. App en https://darkspartiing.github.io/app-estudio/.
 
 ---
 
@@ -164,7 +164,7 @@ Miky probó la versión publicada con un PDF de 62 diapositivas y pidió separar
 - **Capítulos:** en los libros de más de 150 páginas (o con demasiado texto para el índice por IA), un rectangulito aparte para elegir a qué tema va cada capítulo. "Crear temas desde los capítulos" queda solo ahí.
 - **Quitado:** "Volver a la división del PDF", porque ya no hay carpetas que cambiar y dejaba los temas sin sus páginas.
 - **Error corregido:** las diapositivas 1, 2 y 8 salían con "0 páginas" en la lista principal, porque la app sacaba la página de su carpeta pero dejaba la carpeta vacía. No se había perdido nada.
-- **Estilo:** colores, letra, espacios y esquinas son variables al comienzo de `src/index.css`; las piezas que se repiten están en `src/piezas/`.
+- **Estilo:** colores, letra, espacios y esquinas son variables (hoy en `src/estilo/tokens.css`); las piezas que se repiten están en `src/piezas/`.
 
 **"Organizar" los temas, publicado y aprobado por Miky en el celular.** Reemplaza las flechas ↑↓. Miky aceptó las 4 recomendaciones:
 - Reordenar arrastrando desde ≡ (se guarda al soltar; la lista baja o sube sola cerca del borde).
@@ -173,7 +173,7 @@ Miky probó la versión publicada con un PDF de 62 diapositivas y pidió separar
 - Mover es solo dentro del mismo curso, porque las fuentes pertenecen a cada curso.
 - Sin librerías nuevas.
 
-**Etapa 2, hecha (11 de diciembre de 2026; sin publicar, falta probarla en el celular):**
+**Etapa 2, hecha y publicada (11 de diciembre de 2026):**
 - Carpetas propias dentro de cada curso, de un solo nivel, arriba de las fuentes sueltas, con su nombre y cuántos archivos tienen. No se puede repetir un nombre dentro del mismo curso.
 - Al entrar a una carpeta se ve la misma lista, solo con lo suyo. Lo que se sube ahí queda dentro.
 - Mover: con "Mover…" se marcan varias fuentes y se elige a dónde van; también se puede cambiar la carpeta desde cada fuente. Solo dentro del mismo curso.
@@ -182,6 +182,19 @@ Miky probó la versión publicada con un PDF de 62 diapositivas y pidió separar
 - Las carpetas entran en los dos respaldos (con y sin fuentes). Los respaldos anteriores se importan igual, sin carpetas.
 
 **Límite conocido:** en un PDF pequeño, la única forma de asignar páginas a un tema es el índice por IA (los capítulos a mano quedaron solo para libros grandes).
+
+### Rediseño visual, fase 1: tema oscuro con efecto glass (11 de diciembre de 2026; hecho, sin publicar)
+
+Solo estilo, a partir de una imagen de Miky (no está en el repositorio). No cambian los datos, el motor, la IA ni el lugar de cada cosa.
+- **Un solo lugar para el estilo:** `src/estilo/tokens.css` (colores, letra en 5 tamaños, espacios, esquinas). Para el tema claro se copia el bloque "Tema oscuro" con otros valores. El color de fondo se repite en `index.html` y `vite.config.ts`; una prueba avisa si no coinciden.
+- **Color:** fondo casi negro y un solo acento rojo. El relleno rojo es solo para la acción principal; borrar va con borde, papelera y tono salmón, siempre con confirmación (se agregó a "Quitar este proveedor" y a "Descartar" una pregunta). Los botones que gastan usan el estilo principal, ya no el de borrar.
+- **Glass:** el desenfoque está solo en la barra de abajo, los avisos y los menús que se abren encima. Si el celular no lo soporta, el fondo es casi sólido.
+- **Piezas:** `src/piezas/Estado.tsx` (círculo de progreso y etiquetas) e `src/piezas/Icono.tsx` (íconos de línea propios, en lugar de emojis).
+- **Círculos** en Preparación y en cada tema, vacíos si todavía no hay repasos. La barra queda solo para el avance al subir un PDF.
+- **Etiquetas:** Nuevo gris, En repaso blanco, Dominado verde, Se enfría y Por revisar ámbar.
+- **Páginas de PDF:** las miniaturas se ven con 20 % menos de brillo y la página en grande con 9 % menos, sin cambiar los colores; "Ver colores originales" lo quita. "Abrir el PDF" lo abre el visor del celular, fuera de la app: ahí no se puede aplicar.
+- **Lectura:** `src/estilo/estilo.test.ts` falla si un texto queda con contraste menor a 4,5 o si aparece un color fuera de `tokens.css`.
+- **En espera:** monedas, "AI Insight", foto y etiqueta UNI, micrófono, Agenda con calendario, pantalla y botón central del Tutor, esfera animada, tema claro. El ícono de la app sigue con los colores anteriores.
 
 ### Hito 4.5: informe de proveedores de IA (27 de noviembre de 2026)
 

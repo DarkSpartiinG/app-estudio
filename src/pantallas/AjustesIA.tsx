@@ -10,6 +10,7 @@ import type { PreguntaGenerada } from '../ia/preguntas.ts'
 import { NOMBRES_PROVEEDOR, textoDeError, type IdProveedor } from '../ia/tipos.ts'
 import { fechaLegible } from '../datos/fechas.ts'
 import { useConfirmarPago } from './ConfirmarPago.tsx'
+import { Icono } from '../piezas/Icono.tsx'
 
 const mensajeDe = textoDeError
 
@@ -65,6 +66,7 @@ function TarjetaProveedor({ id, config }: { id: IdProveedor; config?: ConfigProv
   const [modelo, setModelo] = useState(config?.modelo ?? MODELO_POR_DEFECTO[id])
   const [dePago, setDePago] = useState(config?.dePago ?? id === 'claude')
   const [aviso, setAviso] = useState<{ tipo: 'ok' | 'error'; texto: string }>()
+  const [quitando, setQuitando] = useState(false)
   const [probando, setProbando] = useState(false)
   const [muestra, setMuestra] = useState<PreguntaGenerada[]>()
   const modelos = MODELOS.filter((m) => m.proveedor === id)
@@ -171,8 +173,19 @@ function TarjetaProveedor({ id, config }: { id: IdProveedor; config?: ConfigProv
         </div>
       )}
 
-      {config && (
-        <button type="button" className="boton-peligro-suave" onClick={() => borrarProveedor(id)}>Quitar este proveedor de este dispositivo</button>
+      {config && !quitando && (
+        <button type="button" className="boton-peligro-suave" onClick={() => setQuitando(true)}><Icono nombre="papelera" />Quitar este proveedor…</button>
+      )}
+      {config && quitando && (
+        <div className="pila" role="alertdialog" aria-label="Confirmar quitar proveedor">
+          <p className="sin-margen">
+            Se borra de este dispositivo la clave de {NOMBRES_PROVEEDOR[id]} y su configuración. Para volver a usarlo tendrás que pegar la clave otra vez. Tus preguntas no se borran.
+          </p>
+          <div className="fila-botones">
+            <button type="button" className="boton-secundario" onClick={() => setQuitando(false)}>Cancelar</button>
+            <button type="button" className="boton-peligro" onClick={async () => { await borrarProveedor(id); setQuitando(false) }}><Icono nombre="papelera" />Sí, quitarlo</button>
+          </div>
+        </div>
       )}
       {aviso && <p className={aviso.tipo === 'ok' ? 'exito' : 'error'} role="status">{aviso.texto}</p>}
     </form>

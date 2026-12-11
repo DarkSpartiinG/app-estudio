@@ -1,3 +1,4 @@
+import { Icono } from './piezas/Icono.tsx'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 
 // Avisa cuando hay una versión nueva publicada. La app no se recarga sola,
@@ -14,7 +15,7 @@ export default function AvisoActualizacion() {
       <div className="aviso" role="status">
         <span>Hay una versión nueva de la app.</span>
         <button className="aviso-boton" onClick={() => updateServiceWorker(true)}>Actualizar</button>
-        <button className="aviso-cerrar" onClick={() => setHayVersionNueva(false)} aria-label="Cerrar">✕</button>
+        <button className="aviso-cerrar" onClick={() => setHayVersionNueva(false)} aria-label="Cerrar"><Icono nombre="cerrar" /></button>
       </div>
     )
   }
@@ -23,7 +24,7 @@ export default function AvisoActualizacion() {
     return (
       <div className="aviso" role="status">
         <span>Lista para usarse sin internet.</span>
-        <button className="aviso-cerrar" onClick={() => setListaSinInternet(false)} aria-label="Cerrar">✕</button>
+        <button className="aviso-cerrar" onClick={() => setListaSinInternet(false)} aria-label="Cerrar"><Icono nombre="cerrar" /></button>
       </div>
     )
   }

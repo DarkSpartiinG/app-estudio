@@ -1,0 +1,94 @@
+/* TODO EL ESTILO EN UN SOLO LUGAR: colores, letra, espacios y esquinas. index.css y las pantallas solo
+   usan estos nombres. Para agregar otro tema (por ejemplo, el claro) se copia el bloque "Tema oscuro"
+   como [data-tema='claro'] y se cambian sus valores; ninguna pantalla se toca.
+   estilo.test.ts comprueba que los textos se lean bien y que no haya colores fuera de este archivo. */
+
+/* ---- Tema oscuro ---- */
+:root,
+[data-tema='oscuro'] {
+  color-scheme: dark;
+
+  /* Fondos. Las superficies son translúcidas; la "sólida" es para lo que tapa a otra cosa. */
+  --fondo: #0b0a0f; /* se repite en index.html y vite.config.ts (barra y arranque del celular) */
+  --brillo: radial-gradient(120% 60% at 85% -10%, rgba(224, 36, 58, 0.13), transparent 70%);
+  --superficie: rgba(255, 255, 255, 0.055);
+  --superficie-alta: rgba(255, 255, 255, 0.1);
+  --superficie-solida: #201e25;
+  --borde: rgba(255, 255, 255, 0.12);
+  --borde-campo: rgba(255, 255, 255, 0.36); /* los campos y botones se tienen que distinguir */
+
+  /* Efecto glass: solo la barra de abajo y lo que se abre encima */
+  --glass: rgba(24, 22, 29, 0.86);
+  --glass-solido: rgba(24, 22, 29, 0.98); /* si el celular no puede desenfocar */
+  --desenfoque: blur(18px) saturate(1.4);
+  --velo: rgba(0, 0, 0, 0.6);
+  --sombra: 0 10px 30px rgba(0, 0, 0, 0.45);
+
+  /* Texto */
+  --texto: #f3f2f6;
+  --tenue: #a7a5b1;
+
+  /* Acento: el relleno es para botones (con letra blanca); el otro, para textos, íconos y círculos */
+  --acento: #e0243a;
+  --acento-sobre: #ffffff;
+  --acento-texto: #ff6b74;
+  --acento-suave: rgba(224, 36, 58, 0.22);
+
+  /* Estados */
+  --exito: #5fd39a;
+  --exito-suave: rgba(95, 211, 154, 0.14);
+  --aviso: #f5b955;
+  --aviso-suave: rgba(245, 185, 85, 0.14);
+  --error: #ff9d94;
+  --error-suave: rgba(255, 157, 148, 0.12);
+
+  /* Páginas de PDF: un poco menos de brillo, sin cambiar los colores */
+  --papel: #ffffff;
+  --filtro-miniatura: brightness(0.8);
+  --filtro-pagina: brightness(0.91);
+}
+
+/* ---- Lo que no depende del tema ---- */
+:root {
+  /* Letra: una fuente y cinco tamaños */
+  --fuente: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --letra-titulo: 2rem;
+  --letra-subtitulo: 1.25rem;
+  --letra-normal: 1rem;
+  --letra-chica: 0.9rem;
+  --letra-mini: 0.8rem;
+  --peso-titulo: 500;
+  --peso-fuerte: 600;
+
+  /* Espacios, de menor a mayor */
+  --esp-1: 2px;
+  --esp-2: 4px;
+  --esp-3: 6px;
+  --esp-4: 8px;
+  --esp-5: 12px;
+  --esp-6: 14px;
+  --esp-7: 16px;
+  --esp-8: 18px;
+  --esp-9: 22px;
+  --esp-10: 28px;
+  --esp-11: 36px;
+
+  /* Esquinas */
+  --radio: 20px;
+  --radio-boton: 26px;
+  --radio-chico: 14px;
+  --radio-mini: 10px;
+  --radio-marca: 4px;
+  --radio-pildora: 999px;
+
+  /* Medidas */
+  --alto-toque: 44px;
+  --alto-menu: 66px;
+  --margen-menu: 12px;
+  --circulo: 48px;
+  --icono: 1.35em;
+  --diapositivas-por-fila: 3;
+}
+@media (min-width: 600px) {
+  :root { --diapositivas-por-fila: 4; }
+}

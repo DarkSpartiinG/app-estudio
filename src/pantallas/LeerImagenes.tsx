@@ -211,7 +211,7 @@ function Eleccion({
         <button type="button" className="boton-secundario" onClick={alCancelar}>Cancelar</button>
         <button
           type="button"
-          className="boton-peligro"
+          className="boton-principal"
           disabled={!e || marcadas.length === 0 || e.tandasQueEntran === 0}
           onClick={() => alLeer(marcadas, [...quitadas])}
         >

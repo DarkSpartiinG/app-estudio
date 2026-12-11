@@ -16,13 +16,15 @@ import {
   type DatosPregunta,
 } from '../datos/temario.ts'
 import { ENFOQUES, NOMBRES_TIPO_ACTIVIDAD, type Curso, type Tarjeta, type Tema as TTema, type TipoActividad } from '../datos/tipos.ts'
-import { avance, NOMBRES_ESTADO } from '../motor/avance.ts'
+import { avance } from '../motor/avance.ts'
 import { diaDeEstudio } from '../motor/dia.ts'
 import { esNueva } from '../motor/memoria.ts'
 import { tarjetasParaEstudiarTema } from '../motor/sesion.ts'
 import { useAhora, useMedidor } from './useMedidor.ts'
 import { partesDeTema } from '../datos/fuentes.ts'
 import { rangosATexto, unirRangos } from '../ia/indice.ts'
+import { Circulo, EtiquetaEstado } from '../piezas/Estado.tsx'
+import { Icono } from '../piezas/Icono.tsx'
 import { Rectangulito, Rejilla } from '../piezas/Piezas.tsx'
 import { CrearConIA, PorRevisar } from './PreguntasIA.tsx'
 import { AvisoIA, TextoConMarcas } from './MarcasIA.tsx'
@@ -67,15 +69,16 @@ function DetalleTema({ curso, tema, tarjetas: todas, otros }: Props) {
       <Renombrar tema={tema} />
       {tema.sugeridoPorIA && (
         <div className="pila sugerencias-ia">
-          <span className="etiqueta-ia">💡 Sugerido por IA · no está en tus fuentes</span>
+          <span className="etiqueta-ia">Sugerido por IA · no está en tus fuentes</span>
           {tema.sugeridoPorIA.motivo && <span className="tenue">Por qué: {tema.sugeridoPorIA.motivo}</span>}
         </div>
       )}
       {a && (
-        <p className="tenue sin-margen">
-          <span className={`estado estado-${a.estado}`}>{NOMBRES_ESTADO[a.estado]}</span>
-          {a.porcentaje !== null && ` · recuerdas hoy un ${a.porcentaje}%`}
-        </p>
+        <div className="avance">
+          <Circulo valor={a.porcentaje} nombre="Recuerdas hoy" />
+          {a.porcentaje !== null && <span className="tenue sin-margen">Lo que recuerdas hoy</span>}
+          <EtiquetaEstado estado={a.estado} />
+        </div>
       )}
 
       {pendientes > 0 ? (
@@ -153,9 +156,9 @@ function FuentesDelTema({ tema }: { tema: TTema }) {
             const ruta = `/cursos/${tema.cursoId}/fuentes/${fuente.id}`
             const texto = rangosATexto(rangos)
             return fuente.tipo === 'pdf' ? (
-              <Rectangulito key={fuente.id} a={`${ruta}/paginas?ver=${texto.replace(/\s/g, '')}`} icono="📄" titulo={fuente.nombre} detalle={`${/^\d+$/.test(texto) ? 'p.' : 'pp.'} ${texto.replace(/-/g, '–')}`} />
+              <Rectangulito key={fuente.id} a={`${ruta}/paginas?ver=${texto.replace(/\s/g, '')}`} icono="documento" titulo={fuente.nombre} detalle={`${/^\d+$/.test(texto) ? 'p.' : 'pp.'} ${texto.replace(/-/g, '–')}`} />
             ) : (
-              <Rectangulito key={fuente.id} a={ruta} icono="🖼" titulo={fuente.nombre} detalle="Foto" />
+              <Rectangulito key={fuente.id} a={ruta} icono="foto" titulo={fuente.nombre} detalle="Foto" />
             )
           })}
         </Rejilla>
@@ -172,7 +175,7 @@ function Renombrar({ tema }: { tema: TTema }) {
     return (
       <div className="titulo-con-accion">
         <h1>{tema.nombre}</h1>
-        <button type="button" className="boton-icono" aria-label="Renombrar tema" onClick={() => setEditando(true)}>✎</button>
+        <button type="button" className="boton-icono" aria-label="Renombrar tema" onClick={() => setEditando(true)}><Icono nombre="lapiz" /></button>
       </div>
     )
   }
@@ -289,12 +292,12 @@ function FilaPregunta({ tarjeta, numero }: { tarjeta: Tarjeta; numero: number })
       {confirmarBorrar ? (
         <div className="fila-botones">
           <button type="button" className="boton-secundario" onClick={() => setConfirmarBorrar(false)}>Cancelar</button>
-          <button type="button" className="boton-peligro" onClick={() => borrarPregunta(tarjeta.id)}>Sí, borrar</button>
+          <button type="button" className="boton-peligro" onClick={() => borrarPregunta(tarjeta.id)}><Icono nombre="papelera" />Sí, borrar</button>
         </div>
       ) : (
         <div className="fila-botones">
           <button type="button" className="boton-secundario" onClick={() => setEditando(true)}>Editar</button>
-          <button type="button" className="boton-peligro-suave" onClick={() => setConfirmarBorrar(true)}>Borrar</button>
+          <button type="button" className="boton-peligro-suave" onClick={() => setConfirmarBorrar(true)}><Icono nombre="papelera" />Borrar</button>
         </div>
       )}
     </div>
@@ -388,7 +391,7 @@ function Dividir({ tema, tarjetas }: { tema: TTema; tarjetas: Tarjeta[] }) {
 function Borrar({ tema, cantidad }: { tema: TTema; cantidad: number }) {
   const navigate = useNavigate()
   const [abierto, setAbierto] = useState(false)
-  if (!abierto) return <button type="button" className="boton-peligro-suave" onClick={() => setAbierto(true)}>Borrar tema…</button>
+  if (!abierto) return <button type="button" className="boton-peligro-suave" onClick={() => setAbierto(true)}><Icono nombre="papelera" />Borrar tema…</button>
   return (
     <div className="tarjeta peligro">
       <p className="sin-margen">
@@ -404,6 +407,7 @@ function Borrar({ tema, cantidad }: { tema: TTema; cantidad: number }) {
             navigate(`/cursos/${tema.cursoId}`, { replace: true })
           }}
         >
+          <Icono nombre="papelera" />
           Borrar para siempre
         </button>
       </div>

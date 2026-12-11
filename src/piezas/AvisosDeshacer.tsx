@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Icono } from './Icono.tsx'
 import { quitarAviso, useAvisosDeshacer } from './deshacer.ts'
 
 export default function AvisosDeshacer() {
@@ -10,7 +11,7 @@ export default function AvisosDeshacer() {
       {error && (
         <div className="aviso">
           <span className="error">{error}</span>
-          <button type="button" className="aviso-cerrar" aria-label="Cerrar aviso" onClick={() => setError('')}>✕</button>
+          <button type="button" className="aviso-cerrar" aria-label="Cerrar aviso" onClick={() => setError('')}><Icono nombre="cerrar" /></button>
         </div>
       )}
       {avisos.map((a) => (

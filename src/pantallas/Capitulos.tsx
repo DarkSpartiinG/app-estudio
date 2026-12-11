@@ -5,6 +5,7 @@ import { db } from '../datos/db.ts'
 import { crearTemasDesdePartes, partesDeFuente } from '../datos/fuentes.ts'
 import { temasDelCurso } from '../datos/temario.ts'
 import type { Fuente, Parte, Tema } from '../datos/tipos.ts'
+import { Icono } from '../piezas/Icono.tsx'
 import SelectorTema from './SelectorTema.tsx'
 
 // Capítulos de un libro grande (no entra en el índice por IA): aquí se elige a qué tema va cada uno.
@@ -59,7 +60,7 @@ function Capitulo({ fuente, capitulo: c, secciones, temas }: { fuente: Fuente; c
   return (
     <div className="tarjeta plegado">
       <button type="button" className="plegado-cabecera" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
-        <span className="flecha" aria-hidden="true">▸</span>
+        <Icono nombre="derecha" clase="flecha" />
         <span className="plegado-texto">
           <strong>{c.titulo}</strong>
           <span className="tenue">{paginasDe(c)} · {tema ? `Tema: ${tema.nombre}` : 'Sin tema'}</span>

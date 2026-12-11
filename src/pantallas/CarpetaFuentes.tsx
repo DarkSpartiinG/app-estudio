@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { borrarCarpeta, renombrarCarpeta } from '../datos/carpetas.ts'
 import { db } from '../datos/db.ts'
 import type { Carpeta } from '../datos/tipos.ts'
+import { Icono } from '../piezas/Icono.tsx'
 import { TituloEditable } from '../piezas/Piezas.tsx'
 import FuentesCurso from './FuentesCurso.tsx'
 
@@ -39,7 +40,7 @@ export default function CarpetaFuentes() {
 function Borrar({ carpeta }: { carpeta: Carpeta }) {
   const navigate = useNavigate()
   const [abierto, setAbierto] = useState(false)
-  if (!abierto) return <button type="button" className="boton-peligro-suave" onClick={() => setAbierto(true)}>Borrar esta carpeta…</button>
+  if (!abierto) return <button type="button" className="boton-peligro-suave" onClick={() => setAbierto(true)}><Icono nombre="papelera" />Borrar esta carpeta…</button>
   return (
     <div className="tarjeta peligro">
       <p className="sin-margen">
@@ -55,6 +56,7 @@ function Borrar({ carpeta }: { carpeta: Carpeta }) {
             navigate(`/cursos/${carpeta.cursoId}`, { replace: true })
           }}
         >
+          <Icono nombre="papelera" />
           Borrar la carpeta
         </button>
       </div>

@@ -9,6 +9,7 @@ import { seUsaPorCapitulos } from '../datos/indice.ts'
 import { temasDelCurso } from '../datos/temario.ts'
 import { NOMBRES_ESTADO_FUENTE, type Carpeta, type Fuente, type Parte, type Tema } from '../datos/tipos.ts'
 import { leerPdfEnNavegador, tamanoLegible } from '../fuentes/navegador.ts'
+import { Icono } from '../piezas/Icono.tsx'
 import { Rectangulito, Rejilla, TituloEditable } from '../piezas/Piezas.tsx'
 import IndiceIA from './IndiceIA.tsx'
 import LeerImagenes from './LeerImagenes.tsx'
@@ -65,9 +66,9 @@ function Detalle({ fuente, partes, temas, porCapitulos, carpetas, cursoNombre }:
 
       {fuente.tipo === 'pdf' && fuente.paginas > 0 && (
         <Rejilla>
-          <Rectangulito a={`/cursos/${fuente.cursoId}/fuentes/${fuente.id}/paginas`} icono="▦" titulo="Páginas escaneadas" detalle={fuente.paginas === 1 ? '1 página' : `${fuente.paginas} páginas`} />
+          <Rectangulito a={`/cursos/${fuente.cursoId}/fuentes/${fuente.id}/paginas`} icono="cuadricula" titulo="Páginas escaneadas" detalle={fuente.paginas === 1 ? '1 página' : `${fuente.paginas} páginas`} />
           {porCapitulos && (
-            <Rectangulito a={`/cursos/${fuente.cursoId}/fuentes/${fuente.id}/capitulos`} icono="☰" titulo="Capítulos" detalle={`${capitulos.length} · elige su tema`} />
+            <Rectangulito a={`/cursos/${fuente.cursoId}/fuentes/${fuente.id}/capitulos`} icono="lista" titulo="Capítulos" detalle={`${capitulos.length} · elige su tema`} />
           )}
         </Rejilla>
       )}
@@ -162,7 +163,7 @@ function Releer({ fuente }: { fuente: Fuente }) {
 function Borrar({ fuente, volverA }: { fuente: Fuente; volverA: string }) {
   const navigate = useNavigate()
   const [abierto, setAbierto] = useState(false)
-  if (!abierto) return <button type="button" className="boton-peligro-suave" onClick={() => setAbierto(true)}>Borrar esta fuente…</button>
+  if (!abierto) return <button type="button" className="boton-peligro-suave" onClick={() => setAbierto(true)}><Icono nombre="papelera" />Borrar esta fuente…</button>
   return (
     <div className="tarjeta peligro">
       <p className="sin-margen">
@@ -178,6 +179,7 @@ function Borrar({ fuente, volverA }: { fuente: Fuente; volverA: string }) {
             navigate(volverA, { replace: true })
           }}
         >
+          <Icono nombre="papelera" />
           Borrar para siempre
         </button>
       </div>

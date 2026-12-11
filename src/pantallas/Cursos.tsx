@@ -4,6 +4,8 @@ import { db } from '../datos/db.ts'
 import { diasEntre, hoyISO, ordenarPorExamen, proximoExamen, textoDias } from '../datos/fechas.ts'
 import type { Curso } from '../datos/tipos.ts'
 import { avance } from '../motor/avance.ts'
+import { Circulo, Etiqueta } from '../piezas/Estado.tsx'
+import { Icono } from '../piezas/Icono.tsx'
 import { useAhora, useMedidor } from './useMedidor.ts'
 
 export default function Cursos() {
@@ -51,18 +53,19 @@ function TarjetaCurso({ curso, hoy, preparacion }: { curso: Curso; hoy: string; 
   const dias = examen ? diasEntre(hoy, examen.fecha) : undefined
   return (
     <Link to={`/cursos/${curso.id}`} className="tarjeta enlace tarjeta-curso">
-      <div className="tarjeta-curso-titulo">
-        <strong>{curso.nombre}</strong>
-        {curso.ciclo && <span className="etiqueta">{curso.ciclo}</span>}
-      </div>
-      <div className="tarjeta-curso-datos tenue">
-        <span>Preparación: {preparacion === null ? '—' : `${preparacion}%`}</span>
+      <Circulo valor={preparacion} nombre="Preparación" conNombre />
+      <div className="tarjeta-curso-texto">
+        <div className="tarjeta-curso-titulo">
+          <strong>{curso.nombre}</strong>
+          {curso.ciclo && <Etiqueta>{curso.ciclo}</Etiqueta>}
+        </div>
         {curso.estado === 'activo' && (
-          <span className={dias !== undefined && dias <= 7 ? 'urgente' : undefined}>
+          <span className={`tarjeta-curso-datos ${dias !== undefined && dias <= 7 ? 'urgente' : 'tenue'}`}>
             {examen && dias !== undefined ? `${examen.nombre} ${textoDias(dias)}` : 'Sin examen próximo'}
           </span>
         )}
       </div>
+      <Icono nombre="derecha" />
     </Link>
   )
 }
