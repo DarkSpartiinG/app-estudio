@@ -3,13 +3,15 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../datos/db.ts'
 import { borrarCurso, reactivarCurso, terminarCurso } from '../datos/cursos.ts'
-import { diasEntre, examenesTerminados, fechaLegible, hoyISO, textoDias } from '../datos/fechas.ts'
+import { diasEntre, examenesTerminados, fechaLegible, hoyISO, proximoExamen, textoDias } from '../datos/fechas.ts'
 import { NOMBRES_DIFICULTAD, TIPOS_ESTUDIO, type Curso as TCurso } from '../datos/tipos.ts'
 import { CursoNoEncontrado } from './FormularioCurso.tsx'
 import TemarioCurso from './TemarioCurso.tsx'
 import FuentesCurso from './FuentesCurso.tsx'
 import { useAhora, useMedidor } from './useMedidor.ts'
 import { avance } from '../motor/avance.ts'
+import { SeccionPlegable } from '../piezas/Piezas.tsx'
+import { useRecordado } from '../piezas/useRecordado.ts'
 
 export default function Curso() {
   const { id } = useParams()
@@ -27,15 +29,19 @@ function DetalleCurso({ curso }: { curso: TCurso }) {
   const tarjetas = useLiveQuery(() => db.tarjetas.where('cursoId').equals(curso.id).toArray(), [curso.id])
   const preparacion = recuerdoDe && tarjetas ? avance(tarjetas, curso, ahora, recuerdoDe).porcentaje : null
   const tipos = TIPOS_ESTUDIO.filter((t) => curso.tipos.includes(t.valor)).map((t) => t.nombre).join(', ')
+  const examen = proximoExamen(curso, hoy)
+  const [datosAbiertos, setDatosAbiertos] = useRecordado(`datos-curso:${curso.id}`, false)
 
+  // Arriba lo que más se usa: las fuentes y los temas. Los datos y los exámenes van plegados, al final.
   return (
     <section className="pantalla">
       <Link to="/cursos" className="enlace-volver">← Volver a Cursos</Link>
       <div>
         <h1>{curso.nombre}</h1>
-        <p className="tenue">
-          {activo ? 'Activo' : 'En mantenimiento'}
-          {curso.ciclo && ` · Ciclo ${curso.ciclo}`}
+        <p className="tenue sin-margen">
+          {!activo && 'En mantenimiento · '}
+          {examen ? `${examen.nombre} ${textoDias(diasEntre(hoy, examen.fecha))}` : 'Sin examen próximo'}
+          {preparacion !== null && ` · Preparación ${preparacion}%`}
         </p>
       </div>
 
@@ -46,51 +52,51 @@ function DetalleCurso({ curso }: { curso: TCurso }) {
         </div>
       )}
 
-      <div className="tarjeta datos">
-        <Dato nombre="Tipo de estudio" valor={tipos} />
-        <Dato nombre="Dificultad" valor={`${curso.dificultad} · ${NOMBRES_DIFICULTAD[curso.dificultad]}`} />
-        <Dato nombre="Horas por semana" valor={String(curso.horasSemana).replace('.', ',')} />
-        <Dato nombre="Meta de recuerdo" valor={`${Math.round(curso.metaRecuerdo * 100)}%`} />
-        <Dato nombre="Preparación (lo que recuerdas hoy)" valor={preparacion === null ? '—' : `${preparacion}%`} />
-      </div>
-
-      <h2>Fechas de examen</h2>
-      <div className="tarjeta">
-        {curso.examenes.length === 0 ? (
-          <p className="tenue sin-margen">Sin fechas de examen. Puedes agregarlas con “Editar”.</p>
-        ) : (
-          <ul className="lista-examenes">
-            {curso.examenes.map((e) => {
-              const dias = diasEntre(hoy, e.fecha)
-              return (
-                <li key={e.id} className={dias < 0 ? 'pasado' : undefined}>
-                  <strong>{e.nombre}</strong>
-                  <span>{fechaLegible(e.fecha)}</span>
-                  <span className={dias >= 0 && dias <= 7 ? 'urgente' : 'tenue'}>{textoDias(dias)}</span>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </div>
-
-      <h2>Temario</h2>
+      <FuentesCurso curso={curso} />
       <TemarioCurso curso={curso} />
 
-      <h2>Fuentes</h2>
-      <FuentesCurso curso={curso} />
+      <SeccionPlegable titulo="Datos del curso" abierta={datosAbiertos} alAlternar={() => setDatosAbiertos(!datosAbiertos)}>
+        <div className="tarjeta datos">
+          <Dato nombre="Estado" valor={`${activo ? 'Activo' : 'En mantenimiento'}${curso.ciclo && ` · Ciclo ${curso.ciclo}`}`} />
+          <Dato nombre="Tipo de estudio" valor={tipos} />
+          <Dato nombre="Dificultad" valor={`${curso.dificultad} · ${NOMBRES_DIFICULTAD[curso.dificultad]}`} />
+          <Dato nombre="Horas por semana" valor={String(curso.horasSemana).replace('.', ',')} />
+          <Dato nombre="Meta de recuerdo" valor={`${Math.round(curso.metaRecuerdo * 100)}%`} />
+          <Dato nombre="Preparación (lo que recuerdas hoy)" valor={preparacion === null ? '—' : `${preparacion}%`} />
+        </div>
 
-      <Link to={`/cursos/${curso.id}/editar`} className="boton-principal">Editar curso</Link>
+        <strong>Fechas de examen</strong>
+        <div className="tarjeta">
+          {curso.examenes.length === 0 ? (
+            <p className="tenue sin-margen">Sin fechas de examen. Puedes agregarlas con “Editar”.</p>
+          ) : (
+            <ul className="lista-examenes">
+              {curso.examenes.map((e) => {
+                const dias = diasEntre(hoy, e.fecha)
+                return (
+                  <li key={e.id} className={dias < 0 ? 'pasado' : undefined}>
+                    <strong>{e.nombre}</strong>
+                    <span>{fechaLegible(e.fecha)}</span>
+                    <span className={dias >= 0 && dias <= 7 ? 'urgente' : 'tenue'}>{textoDias(dias)}</span>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </div>
 
-      {activo ? (
-        <button className="boton-secundario" onClick={() => terminarCurso(curso.id)}>
-          Terminar curso (pasar a mantenimiento)
-        </button>
-      ) : (
-        <button className="boton-secundario" onClick={() => reactivarCurso(curso.id)}>Reactivar curso</button>
-      )}
+        <Link to={`/cursos/${curso.id}/editar`} className="boton-principal">Editar curso</Link>
 
-      {activo && <ZonaBorrar curso={curso} />}
+        {activo ? (
+          <button className="boton-secundario" onClick={() => terminarCurso(curso.id)}>
+            Terminar curso (pasar a mantenimiento)
+          </button>
+        ) : (
+          <button className="boton-secundario" onClick={() => reactivarCurso(curso.id)}>Reactivar curso</button>
+        )}
+
+        {activo && <ZonaBorrar curso={curso} />}
+      </SeccionPlegable>
     </section>
   )
 }

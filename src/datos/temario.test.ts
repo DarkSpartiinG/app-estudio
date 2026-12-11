@@ -6,6 +6,7 @@ import { crearRespaldo, leerRespaldo, restaurarRespaldo } from './respaldo.ts'
 import {
   borrarPregunta,
   borrarTema,
+  borrarTemasVacios,
   cambiarEnfoque,
   crearPregunta,
   crearTema,
@@ -13,7 +14,9 @@ import {
   editarPregunta,
   moverTema,
   renombrarTema,
+  pareceDePaginaSuelta,
   temasDelCurso,
+  temasVacios,
   unirTemas,
 } from './temario.ts'
 
@@ -160,5 +163,44 @@ describe('preguntas escritas a mano', () => {
   it('rechaza un respaldo con un tema incompleto', () => {
     const texto = JSON.stringify({ app: 'app-estudio', formato: 1, creado: '', incluyeFuentes: false, tablas: { cursos: [], temas: [{ id: 'x' }] } })
     expect(() => leerRespaldo(texto)).toThrow(/tema incompleto/)
+  })
+})
+
+describe('borrar varios temas vacíos', () => {
+  it('reconoce los nombres de una página suelta', () => {
+    for (const n of ['Diapositiva 1', 'diapositiva 62', ' Página 3 ', 'Slide 10', 'Lámina 4']) expect(pareceDePaginaSuelta(n)).toBe(true)
+    for (const n of ['Diapositiva 1: el viento', 'Potencia del viento', '2 Gases', 'Diapositivas', 'Tema 3']) expect(pareceDePaginaSuelta(n)).toBe(false)
+  })
+
+  it('lista solo los que no tienen preguntas y marca solo los de una página suelta', async () => {
+    await crearTema(curso, 'Diapositiva 1')
+    const conPregunta = await crearTema(curso, 'Diapositiva 2')
+    const porRevisar = await crearTema(curso, 'Diapositiva 3')
+    await crearTema(curso, 'Potencia del viento') // recién creado con el índice: vacío, pero bueno
+    await crearPregunta(conPregunta, p('a'))
+    const idPendiente = await crearPregunta(porRevisar, p('b'))
+    await db.tarjetas.update(idPendiente, { revision: 'pendiente' })
+    expect((await temasVacios(curso)).map((v) => [v.tema.nombre, v.sugerido])).toEqual([
+      ['Diapositiva 1', true],
+      ['Potencia del viento', false],
+    ])
+  })
+
+  it('borra los elegidos y no toca los que tienen preguntas, aunque se pidan', async () => {
+    const a = await crearTema(curso, 'Diapositiva 1')
+    const b = await crearTema(curso, 'Diapositiva 2')
+    const bueno = await crearTema(curso, 'Potencia del viento')
+    const c = await crearTema(curso, 'Diapositiva 3')
+    await crearPregunta(b, p('a'))
+    const otroCurso = await crearCurso({ ...base, nombre: 'Otro' })
+    const ajeno = await crearTema(otroCurso, 'Diapositiva 1')
+    await db.partes.add({ id: 'p1', fuenteId: 'f', cursoId: curso, padreId: null, titulo: 'Diapositiva 1', desde: 1, hasta: 1, orden: 0, sugerirTema: false, temaIds: [a, bueno] })
+
+    expect((await temasVacios(curso)).find((v) => v.tema.id === a)?.conPaginas).toBe(true)
+    expect(await borrarTemasVacios(curso, [a, b, c, ajeno])).toBe(2)
+    expect(await nombres(curso)).toEqual(['0:Diapositiva 2', '1:Potencia del viento'])
+    expect(await db.tarjetas.count()).toBe(1)
+    expect((await db.partes.get('p1'))!.temaIds).toEqual([bueno])
+    expect(await temasDelCurso(otroCurso)).toHaveLength(1)
   })
 })

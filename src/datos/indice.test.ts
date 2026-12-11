@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from './db.ts'
 import { crearCurso } from './cursos.ts'
-import { subirPdf, partesDeFuente, textoDePaginas, volverADivisionDelPdf, type LectorPdf } from './fuentes.ts'
+import { subirPdf, partesDeFuente, type LectorPdf } from './fuentes.ts'
 import { guardarAjusteGasto, guardarProveedor, resumenGasto } from './ia.ts'
-import { aprobarIndice, descartarPropuesta, estimarIndice, pedirIndice } from './indice.ts'
+import { aprobarIndice, descartarPropuesta, estimarIndice, pedirIndice, seUsaPorCapitulos } from './indice.ts'
 import { descartarEnBlanco } from './lectura.ts'
 import { crearTema, temasDelCurso } from './temario.ts'
 import type { ConfigProveedor } from './tipos.ts'
@@ -182,17 +182,15 @@ describe('pedir y aprobar', () => {
     expect(await temasDelCurso(cursoId)).toHaveLength(0)
   })
 
-  it('se puede volver a la división del PDF sin perder lo leído de las imágenes ni los temas', async () => {
-    await db.paginas.update(`${fuenteId}:3`, { lectura: 'ia', textoImagen: 'Gráfico: la potencia crece con v³.' })
-    const { crear } = claudeFalso(propuestaDe10)
-    const p = await pedirIndice(fuenteId, { crear, ahora })
-    await aprobarIndice(fuenteId, p.temas, p.resumen)
-    await volverADivisionDelPdf(fuenteId, lectorDe(10))
-    const partes = await partesDeFuente(fuenteId)
-    expect(partes.map((x) => [x.titulo, x.desde, x.hasta, x.temaIds])).toEqual([['Todo', 1, 10, []]])
-    expect((await db.fuentes.get(fuenteId))?.metodo).toBe('bloques')
-    expect((await textoDePaginas(fuenteId, 3, 3))[0].texto).toContain('crece con v³')
-    expect(await temasDelCurso(cursoId)).toHaveLength(2)
+  it('los capítulos solo se usan en libros de más de 150 páginas o con demasiado texto para el índice', async () => {
+    const pdf = new Blob([new Uint8Array([37])], { type: 'application/pdf' })
+    const porCapitulos = async (id: string) => seUsaPorCapitulos((await db.fuentes.get(id))!)
+    expect(await porCapitulos(fuenteId)).toBe(false)
+    expect(await porCapitulos(await subirPdf(cursoId, pdf, 'libro.pdf', lectorDe(151)))).toBe(true)
+    await db.paginas.update(`${fuenteId}:2`, { texto: 'viento '.repeat(100_000) })
+    expect(await porCapitulos(fuenteId)).toBe(true)
+    await db.fuentes.update(fuenteId, { metodo: 'ia' }) // ya tiene índice aprobado
+    expect(await porCapitulos(fuenteId)).toBe(false)
   })
 
   it('los temas previos sugeridos se crean vacíos, marcados y antes del tema que los necesita', async () => {

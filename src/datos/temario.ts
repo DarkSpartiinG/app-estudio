@@ -109,6 +109,47 @@ export async function borrarTema(id: string): Promise<void> {
   })
 }
 
+// ---- Borrar varios temas vacíos a la vez ----
+
+// Nombres de una página suelta ("Diapositiva 12"): los dejaba "Crear temas desde los capítulos" en los
+// PDF que traen una entrada de índice por diapositiva.
+export const pareceDePaginaSuelta = (nombre: string) => /^\s*(diapositiva|l[aá]mina|slide|p[aá]gina|page)\s*\d+\s*$/i.test(nombre)
+
+// sugerido: viene marcado para borrar. Los demás también están vacíos, pero pueden ser buenos (por
+// ejemplo, los recién creados con el índice por IA): Miky decide.
+export type TemaVacio = { tema: Tema; sugerido: boolean; conPaginas: boolean }
+
+// Temas sin ninguna pregunta. Si tiene preguntas "por revisar", no está vacío.
+export async function temasVacios(cursoId: string): Promise<TemaVacio[]> {
+  const [temas, tarjetas, partes] = await Promise.all([
+    temasDelCurso(cursoId),
+    db.tarjetas.where('cursoId').equals(cursoId).toArray(),
+    db.partes.where('cursoId').equals(cursoId).toArray(),
+  ])
+  const conPreguntas = new Set(tarjetas.map((t) => t.temaId))
+  const conPaginas = new Set(partes.flatMap((p) => p.temaIds))
+  return temas
+    .filter((t) => !conPreguntas.has(t.id))
+    .map((tema) => ({ tema, sugerido: pareceDePaginaSuelta(tema.nombre), conPaginas: conPaginas.has(tema.id) }))
+}
+
+// Borra los temas elegidos. Vuelve a mirar cada uno al borrar: si ya tiene preguntas, no se toca.
+export async function borrarTemasVacios(cursoId: string, ids: string[]): Promise<number> {
+  return db.transaction('rw', [db.temas, db.tarjetas, db.partes, db.generaciones], async () => {
+    const conPreguntas = new Set((await db.tarjetas.where('temaId').anyOf(ids).toArray()).map((t) => t.temaId))
+    const delCurso = new Set(await db.temas.where('cursoId').equals(cursoId).primaryKeys())
+    const borrar = new Set(ids.filter((id) => delCurso.has(id) && !conPreguntas.has(id)))
+    const lista = [...borrar]
+    await db.partes.where('cursoId').equals(cursoId).filter((p) => p.temaIds.some((t) => borrar.has(t))).modify((p) => {
+      p.temaIds = p.temaIds.filter((t) => !borrar.has(t))
+    })
+    await db.generaciones.where('temaId').anyOf(lista).delete()
+    await db.temas.bulkDelete(lista)
+    await renumerar(cursoId)
+    return lista.length
+  })
+}
+
 // ---- Preguntas escritas a mano ----
 
 export type DatosPregunta = { tipo: TipoActividad; pregunta: string; respuesta: string }

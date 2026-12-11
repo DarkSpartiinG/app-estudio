@@ -1,6 +1,6 @@
 # Plan de la versión 1: app personal de estudio
 
-Fecha: 27 de noviembre de 2026 · Estado: **hito 5, parte 1 (sin claves) terminada en la laptop, guardada en git y sin publicar.** Falta la parte 2, con las claves de Miky. El hito 4b sigue pendiente de la prueba en el celular. App en https://darkspartiing.github.io/app-estudio/.
+Fecha: 27 de noviembre de 2026 · Actualizado: 10 de diciembre de 2026 · Estado: **hitos 5 y 5b publicados en GitHub (3 de diciembre de 2026).** Cambios de interfaz: **etapa 1 hecha en la laptop, guardada en git y sin publicar**; falta la etapa 2. Del hito 5 falta probar Groq y Gemini con las claves de Miky. App en https://darkspartiing.github.io/app-estudio/.
 
 ---
 
@@ -119,7 +119,7 @@ Decisiones de Miky:
 4. Índice por IA solo hasta unas 150 páginas; los libros grandes siguen con los capítulos del PDF.
 5. Se borran solo las preguntas "por revisar" que ya existen; las aprobadas no se tocan.
 
-**Parte 1, hecha (sin publicar):** "Páginas con poco texto" en la pantalla de cada PDF.
+**Parte 1, hecha y publicada:** "Páginas con poco texto" en la pantalla de cada PDF.
 - Poco texto = menos de 150 letras sin contar la primera línea (el título).
 - Las páginas se dibujan como imagen en el celular (lado mayor 1280 px, unos 1229 tokens en 16:9). Las que están casi en blanco se descartan gratis.
 - Lista con miniaturas, todas marcadas; las desmarcadas quedan "omitidas" y usan solo su texto del PDF. Se revisan de a 60.
@@ -129,17 +129,17 @@ Decisiones de Miky:
 - Si se usa "Volver a leer el PDF", se pierde lo leído de las imágenes.
 - Prueba de Miky en el celular (3 de diciembre de 2026): con un PDF de 62 diapositivas detectó 22 páginas con poco texto, leyó 18 (3 desmarcadas, 1 sin contenido) y costó S/ 0,02.
 
-**Parte 2, hecha (sin publicar): índice de temas por IA y carpetas.**
+**Parte 2, hecha y publicada: índice de temas por IA y carpetas.**
 - Pedido de Miky: la lista de partes era larga y engorrosa; quiere carpetas cerradas que se abren al tocarlas, con las diapositivas adentro, y una carpeta aparte para las páginas sin contenido u omitidas.
 - Tarjeta "Índice de temas con IA" (solo PDF de hasta 150 páginas y menos de 90 mil tokens): primero muestra el costo estimado y el máximo frente a los topes. Si quedan páginas con poco texto sin leer, avisa que conviene leerlas antes. Una sola consulta a Claude Haiku 5.5 con el documento entero (texto del PDF más lo leído de las imágenes; las páginas sin contenido no se mandan).
 - La IA devuelve temas con sus rangos de páginas, un resumen de cada tema, un resumen del documento (para las preguntas de la parte 3) y las páginas sin contenido. La respuesta se revisa: páginas inexistentes o repetidas se descartan.
 - La propuesta se guarda en la fuente hasta que Miky la apruebe o la descarte (no se paga dos veces). Miky puede cambiar nombres y páginas ("3-10, 15") y desmarcar temas; la app avisa de las páginas que quedan sin tema y no deja una página en dos temas.
 - Al aprobar: se crea un tema por cada uno (si ya existe uno con el mismo nombre en el curso, se usa ese), las partes del PDF se reemplazan por las del índice y se borran los registros de "ya generado" de las partes viejas. Las preguntas no se tocan.
 - Temas previos sugeridos (pedido de Miky del 3 de diciembre de 2026): la IA puede proponer hasta 4 conocimientos que el documento da por sabidos y no explica, con su motivo y antes de qué tema van. Vienen desmarcados con la etiqueta "💡 Sugerencia de IA · sin páginas en tus fuentes". Si Miky marca uno, se crea vacío, marcado "Sugerido por IA" (en la lista de temas y en su pantalla), justo antes del tema que lo necesita. Los nombres y resúmenes de los demás temas solo describen lo que está en el documento.
-- "Volver a la división del PDF…" (en la tarjeta del índice, gratis): las partes vuelven a ser las del PDF, sin tema. Conserva lo leído de las imágenes; no borra temas ni preguntas.
-- Carpetas: cada tema (o cada capítulo, en los libros grandes) es una carpeta cerrada con su nombre, cuántas páginas tiene y su tema. Al abrirla se ven las miniaturas de sus páginas (de a 12, dibujadas en el celular) y, al tocar una, la página en grande con su texto. La carpeta aparte "Sin contenido u omitidas" (cerrada, con borde punteado) junta las páginas sin contenido, las omitidas y las que no quedaron en ningún tema.
+- *(Quitado el 10 de diciembre de 2026, ver "Cambios de interfaz".)* "Volver a la división del PDF…" (en la tarjeta del índice, gratis): las partes vuelven a ser las del PDF, sin tema. Conserva lo leído de las imágenes; no borra temas ni preguntas.
+- *(Reemplazado el 10 de diciembre de 2026 por la cuadrícula "Diapositivas".)* Carpetas: cada tema (o cada capítulo, en los libros grandes) es una carpeta cerrada con su nombre, cuántas páginas tiene y su tema. Al abrirla se ven las miniaturas de sus páginas (de a 12, dibujadas en el celular) y, al tocar una, la página en grande con su texto. La carpeta aparte "Sin contenido u omitidas" (cerrada, con borde punteado) junta las páginas sin contenido, las omitidas y las que no quedaron en ningún tema.
 
-**Parte 3, hecha (sin publicar): preguntas de comprensión, con lo añadido por la IA marcado.**
+**Parte 3, hecha y publicada: preguntas de comprensión, con lo añadido por la IA marcado.**
 Reglas de Miky (3 de diciembre de 2026): (1) datos, fórmulas y números solo de sus fuentes; si la IA añade alguno, queda marcado; (2) la IA puede usar su conocimiento para explicar el porqué, relacionar diapositivas y crear preguntas de aplicación, pero todo lo que no está en las fuentes se ve marcado "añadido por IA, no está en tus fuentes"; (3) puede sugerir temas previos que faltan, sin páginas. Aceptó las tres recomendaciones: los temas sugeridos se crean vacíos y sus preguntas se piden con un botón aparte y con aviso; la marca sigue visible al repasar; se permiten datos que no están en las fuentes, marcados.
 - Instrucciones nuevas: preguntas que exijan entender (por qué, predecir, aplicar con números, comparar, encontrar el error, relacionar), con ejemplos buenos y malos. Al menos 2 de cada 6 son de tipo "relacionar" y guardan todas las páginas que usan. Esfuerzo "medio" en Claude (máximo 6000 tokens de respuesta).
 - Contexto: si el documento tiene hasta 60 mil letras (unos 17 mil tokens), va entero y la IA hace preguntas sobre las páginas del tema; si es más largo, va el texto del tema con el resumen del documento y la lista de sus partes.
@@ -148,6 +148,31 @@ Reglas de Miky (3 de diciembre de 2026): (1) datos, fórmulas y números solo de
 - Temas sugeridos: botón "Crear preguntas solo con la IA…" con aviso; todas sus preguntas quedan marcadas "💡 Tema sugerido por IA · nada de esto está en tus fuentes".
 - Una sola vez al actualizar la app se borran las preguntas de la IA que seguían "por revisar" (y el registro de "ya creadas" de esas partes, para poder crearlas otra vez). Las aprobadas no se tocan.
 - Riesgo conocido: con el documento entero, cada consulta pesa unos 17 mil tokens; si la capa gratis de Groq tuviera un límite por minuto bajo, puede rechazarla (la app muestra el error).
+
+### Cambios de interfaz: fuentes y temas por separado (10 de diciembre de 2026)
+
+Miky probó la versión publicada con un PDF de 62 diapositivas y pidió separar lo que **estudia** (los temas) de lo que es solo el **escaneo** (las páginas), y manejar las fuentes como un administrador de archivos. Aceptó las 7 recomendaciones de Claude. Son cambios de estructura: más adelante pasará un rediseño visual completo.
+
+**Etapa 1, hecha (sin publicar; falta la prueba de Miky en el celular):**
+- **Curso:** arriba una línea con el próximo examen y la preparación; después Fuentes, Temas y, plegado al final, "Datos del curso" (datos, exámenes, editar, terminar y borrar).
+- **Fuentes:** rectangulitos iguales, 2 por fila en el celular; "+ Subir PDF o fotos" siempre arriba de la sección; orden por fecha de subida o por nombre (se recuerda en el dispositivo); se ven 6 y un "Ver las N fuentes".
+- **Una fuente:** nombre (se puede cambiar), páginas, tamaño y fecha de subida; las dos tarjetas de IA; y el rectangulito "Páginas escaneadas".
+- **"Diapositivas":** una sola cuadrícula, 3 por fila en el celular y 4 en pantallas anchas. Cada miniatura se dibuja cuando está por verse. Las páginas sin contenido u omitidas llevan borde punteado y etiqueta. Al tocar una se abre en grande, con su texto y anterior/siguiente.
+- **Temas:** sección plegable con filas bajas; se ven 8 y un "Ver los N temas". Las flechas para ordenar pasan a "Organizar". En cada tema se ve de qué fuente y páginas viene, y al tocarlo se abren solo esas páginas.
+- **Borrar temas vacíos** (dentro de "Organizar"): lista los temas sin ninguna pregunta, con casillas y confirmación. Vienen marcados solo los que se llaman como una página suelta ("Diapositiva 12"), porque los temas recién creados por el índice también están vacíos. Un tema con preguntas "por revisar" no cuenta como vacío.
+- **Revisión del índice:** cada tema plegado (casilla, nombre y páginas); al tocarlo se abre para leer el resumen y corregirlo. Los errores se ven aunque esté cerrado.
+- **Capítulos:** en los libros de más de 150 páginas (o con demasiado texto para el índice por IA), un rectangulito aparte para elegir a qué tema va cada capítulo. "Crear temas desde los capítulos" queda solo ahí.
+- **Quitado:** "Volver a la división del PDF", porque ya no hay carpetas que cambiar y dejaba los temas sin sus páginas.
+- **Error corregido:** las diapositivas 1, 2 y 8 salían con "0 páginas" en la lista principal, porque la app sacaba la página de su carpeta pero dejaba la carpeta vacía. No se había perdido nada.
+- **Estilo:** colores, letra, espacios y esquinas son variables al comienzo de `src/index.css`; las piezas que se repiten están en `src/piezas/`.
+
+**Etapa 2, pendiente:**
+- Carpetas propias dentro de cada curso, de un solo nivel, con su nombre y cuántos archivos tienen.
+- Mover fuentes entre carpetas y subir directamente dentro de una.
+- Al borrar una carpeta, sus fuentes vuelven al curso; no se borran.
+- Las carpetas entran en el respaldo.
+
+**Límite conocido:** en un PDF pequeño, la única forma de asignar páginas a un tema es el índice por IA (los capítulos a mano quedaron solo para libros grandes).
 
 ### Hito 4.5: informe de proveedores de IA (27 de noviembre de 2026)
 

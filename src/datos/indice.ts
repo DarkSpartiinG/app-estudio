@@ -1,7 +1,7 @@
 import { db, nuevoId } from './db.ts'
 import { consultarIA, leerProveedores, resumenGasto, type OpcionesConsulta, type ResumenGasto } from './ia.ts'
 import { resumenLectura } from './lectura.ts'
-import type { Parte, PropuestaIndice, TemaPropuesto, TemaSugerido } from './tipos.ts'
+import type { Fuente, Parte, PropuestaIndice, TemaPropuesto, TemaSugerido } from './tipos.ts'
 import { interpretarIndice, PAGINAS_MAXIMAS_INDICE, paginasDeRangos, pedidoDeIndice, SALIDA_MAXIMA_INDICE, SALIDA_TIPICA_INDICE, TOKENS_MAXIMOS_INDICE, unirRangos, type PaginaDelDocumento } from '../ia/indice.ts'
 import { textoUtil } from '../ia/lectura.ts'
 import { aSoles, costoUSD, estimarTokens } from '../ia/precios.ts'
@@ -58,6 +58,15 @@ export async function estimarIndice(fuenteId: string, ahora = new Date()): Promi
     porRevisar: (await resumenLectura(fuenteId)).porRevisar,
     modelo: claude.modelo,
   }
+}
+
+// Si el PDF se trabaja por capítulos (asignados a mano a los temas) en vez de con el índice por IA:
+// los de más de 150 páginas, y los que tienen demasiado texto para una sola consulta.
+export async function seUsaPorCapitulos(fuente: Fuente): Promise<boolean> {
+  if (fuente.tipo !== 'pdf' || !fuente.metodo || fuente.metodo === 'ia') return false
+  if (fuente.paginas > PAGINAS_MAXIMAS_INDICE) return true
+  const texto = (await paginasDelDocumento(fuente.id)).map((p) => p.texto).join('\n')
+  return estimarTokens(texto) > TOKENS_MAXIMOS_INDICE
 }
 
 // Pide el índice a Claude y lo guarda como propuesta (todavía no crea nada).

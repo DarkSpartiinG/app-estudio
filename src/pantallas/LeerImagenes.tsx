@@ -231,7 +231,7 @@ function Fin({ resultado: r, alCerrar }: { resultado: ResultadoLectura; alCerrar
         {r.sinRespuesta > 0 && ` ${r.sinRespuesta} ${r.sinRespuesta === 1 ? 'página quedó' : 'páginas quedaron'} sin leer y siguen en la lista.`}
       </p>
       {r.error && <p className="error">Se detuvo por este motivo: {r.error}</p>}
-      <p className="tenue sin-margen">Lo leído aparece en "Ver el texto" de cada parte, marcado como "Contenido leído de la imagen".</p>
+      <p className="tenue sin-margen">Lo leído aparece en “Páginas escaneadas”, al tocar cada página, marcado como “Contenido leído de la imagen”.</p>
       <button type="button" className="boton-secundario" onClick={alCerrar}>Listo</button>
     </div>
   )

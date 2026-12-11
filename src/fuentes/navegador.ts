@@ -1,3 +1,4 @@
+import type { PDFPageProxy } from 'pdfjs-dist'
 import { leerPdf, type DocumentoPdf, type ResultadoPdf } from './leerPdf.ts'
 
 // Piezas que solo funcionan en el navegador: abrir el PDF con pdf.js y reducir fotos.
@@ -21,6 +22,50 @@ export async function leerPdfEnNavegador(archivo: Blob, alAvanzar?: (hechas: num
   }
 }
 
+// Deja el PDF abierto para dibujar páginas de a una (vista "Diapositivas"), en el orden en que se piden.
+// Así no se vuelve a abrir el archivo por cada miniatura. Hay que llamar a cerrar() al salir.
+export type Dibujante = { dibujar: (numero: number, lado: number, vigente?: () => boolean) => Promise<Blob | undefined>; cerrar: () => void }
+
+export function abrirDibujante(archivo: Blob): Dibujante {
+  const tarea = abrirPdf(archivo)
+  tarea.catch(() => {}) // el error se entrega al dibujar la primera página
+  let cola: Promise<unknown> = Promise.resolve()
+  let cerrado = false
+  return {
+    // "vigente" se mira al llegar su turno: si la miniatura ya no está a la vista, se salta.
+    dibujar(numero, lado, vigente = () => true) {
+      const turno = cola.then(async () => {
+        if (cerrado || !vigente()) return undefined
+        const doc = await (await tarea).promise
+        if (cerrado) return undefined
+        const lienzo = await dibujarPagina(await doc.getPage(numero), lado)
+        const datos = await aJpeg(lienzo)
+        lienzo.width = lienzo.height = 0 // libera memoria en el celular
+        return datos ?? undefined
+      })
+      cola = turno.catch(() => {}) // un fallo no detiene a las demás
+      return turno
+    },
+    cerrar() {
+      cerrado = true
+      void cola.then(async () => (await tarea).destroy()).catch(() => {})
+    },
+  }
+}
+
+async function dibujarPagina(pagina: PDFPageProxy, lado: number): Promise<HTMLCanvasElement> {
+  const base = pagina.getViewport({ scale: 1 })
+  const vista = pagina.getViewport({ scale: lado / Math.max(base.width, base.height) })
+  const lienzo = document.createElement('canvas')
+  lienzo.width = Math.floor(vista.width)
+  lienzo.height = Math.floor(vista.height)
+  await pagina.render({ canvas: lienzo, viewport: vista }).promise
+  pagina.cleanup()
+  return lienzo
+}
+
+const aJpeg = (lienzo: HTMLCanvasElement) => new Promise<Blob | null>((ok) => lienzo.toBlob(ok, 'image/jpeg', 0.8))
+
 export type ImagenDePagina = { numero: number; datos: Blob; ancho: number; alto: number; enBlanco: boolean }
 
 // Dibuja algunas páginas del PDF como imágenes JPEG (lado más largo = "lado") para que la IA las lea.
@@ -31,16 +76,9 @@ export async function imagenesDePaginas(archivo: Blob, numeros: number[], lado: 
     const doc = await tarea.promise
     const imagenes: ImagenDePagina[] = []
     for (const [i, numero] of numeros.entries()) {
-      const pagina = await doc.getPage(numero)
-      const base = pagina.getViewport({ scale: 1 })
-      const vista = pagina.getViewport({ scale: lado / Math.max(base.width, base.height) })
-      const lienzo = document.createElement('canvas')
-      lienzo.width = Math.floor(vista.width)
-      lienzo.height = Math.floor(vista.height)
-      await pagina.render({ canvas: lienzo, viewport: vista }).promise
+      const lienzo = await dibujarPagina(await doc.getPage(numero), lado)
       const enBlanco = casiEnBlanco(lienzo)
-      const datos = await new Promise<Blob | null>((ok) => lienzo.toBlob(ok, 'image/jpeg', 0.8))
-      pagina.cleanup()
+      const datos = await aJpeg(lienzo)
       if (!datos) throw new Error(`No se pudo preparar la imagen de la página ${numero}.`)
       imagenes.push({ numero, datos, ancho: lienzo.width, alto: lienzo.height, enBlanco })
       lienzo.width = lienzo.height = 0 // libera memoria en el celular

@@ -1,21 +1,24 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { Link } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../datos/db.ts'
-import { seEstaLeyendo, subirImagen, subirPdf } from '../datos/fuentes.ts'
-import { NOMBRES_ESTADO_FUENTE, type Curso } from '../datos/tipos.ts'
+import { guardarOrdenFuentes, leerOrdenFuentes, ordenarFuentes, ORDENES_FUENTES, seEstaLeyendo, subirImagen, subirPdf, type OrdenFuentes } from '../datos/fuentes.ts'
+import { NOMBRES_ESTADO_FUENTE, type Curso, type Fuente } from '../datos/tipos.ts'
 import { leerPdfEnNavegador, reducirImagen, tamanoLegible } from '../fuentes/navegador.ts'
+import { Rectangulito, Rejilla } from '../piezas/Piezas.tsx'
+import { useRecordado } from '../piezas/useRecordado.ts'
 
-// Fuentes del curso (hito 4b): subir PDF y fotos, y ver su estado.
+// Fuentes del curso, como en un administrador de archivos: el botón de subir siempre arriba y cada
+// fuente como un rectangulito. Al tocarla se abre con sus datos y sus páginas.
 
+const FUENTES_A_LA_VISTA = 6
 
 type Progreso = { nombre: string; hechas: number; total: number }
 
 export default function FuentesCurso({ curso }: { curso: Curso }) {
-  const fuentes = useLiveQuery(
-    async () => (await db.fuentes.where('cursoId').equals(curso.id).toArray()).sort((a, b) => a.creado.localeCompare(b.creado)),
-    [curso.id],
-  )
+  const orden = useLiveQuery(leerOrdenFuentes)
+  const sinOrdenar = useLiveQuery(() => db.fuentes.where('cursoId').equals(curso.id).toArray(), [curso.id])
+  const fuentes = sinOrdenar && orden ? ordenarFuentes(sinOrdenar, orden) : undefined
+  const [todas, setTodas] = useRecordado(`fuentes-todas:${curso.id}`, false)
   const [progreso, setProgreso] = useState<Progreso>()
   const [aviso, setAviso] = useState<{ tipo: 'ok' | 'error'; texto: string }>()
   const [espacio, setEspacio] = useState<{ usado: number; libre: number }>()
@@ -68,25 +71,13 @@ export default function FuentesCurso({ curso }: { curso: Curso }) {
 
   return (
     <div className="pila">
-      {fuentes.length === 0 && !ocupado && (
-        <div className="tarjeta vacia">Sube los PDF y fotos de este curso. Se guardan solo en este dispositivo.</div>
-      )}
-      {fuentes.map((f) => (
-        <Link key={f.id} to={`/cursos/${curso.id}/fuentes/${f.id}`} className="tarjeta enlace fila-fuente">
-          <span className="fila-fuente-icono" aria-hidden="true">{f.tipo === 'pdf' ? '📄' : '🖼'}</span>
-          <span className="fila-fuente-texto">
-            <strong>{f.nombre}</strong>
-            <span className="tenue">
-              {f.tipo === 'pdf' && f.paginas > 0 && `${f.paginas} páginas · `}
-              {tamanoLegible(f.bytes)} ·{' '}
-              <span className={f.estado === 'lista' ? undefined : 'urgente'}>
-                {f.estado === 'procesando' && !seEstaLeyendo(f.id) ? 'Se interrumpió: entra para volver a leerlo' : NOMBRES_ESTADO_FUENTE[f.estado]}
-              </span>
-            </span>
-          </span>
-        </Link>
-      ))}
-
+      <div className="titulo-seccion">
+        <h2>Fuentes{fuentes.length > 0 && ` (${fuentes.length})`}</h2>
+        <button type="button" className="boton-secundario boton-corto" disabled={ocupado} onClick={() => entrada.current?.click()}>
+          + Subir PDF o fotos
+        </button>
+      </div>
+      <input ref={entrada} type="file" accept="application/pdf,.pdf,image/*" multiple hidden onChange={elegir} />
       {progreso && (
         <div className="tarjeta pila" role="status">
           <span>
@@ -97,12 +88,35 @@ export default function FuentesCurso({ curso }: { curso: Curso }) {
           <small className="tenue">No cierres la app mientras se lee. Un libro grande puede tardar un minuto.</small>
         </div>
       )}
-
-      <button type="button" className="boton-secundario" disabled={ocupado} onClick={() => entrada.current?.click()}>
-        + Subir PDF o fotos
-      </button>
-      <input ref={entrada} type="file" accept="application/pdf,.pdf,image/*" multiple hidden onChange={elegir} />
       {aviso && <p className={aviso.tipo === 'ok' ? 'exito' : 'error'} role="status">{aviso.texto}</p>}
+      {fuentes.length > 1 && (
+        <label className="ordenar">
+          <span className="tenue">Ordenar:</span>
+          <select value={orden} onChange={(e) => guardarOrdenFuentes(e.target.value as OrdenFuentes)}>
+            {ORDENES_FUENTES.map((o) => <option key={o.valor} value={o.valor}>{o.nombre}</option>)}
+          </select>
+        </label>
+      )}
+      {fuentes.length === 0 && !ocupado && (
+        <div className="tarjeta vacia">Sube los PDF y fotos de este curso. Se guardan solo en este dispositivo.</div>
+      )}
+      {fuentes.length > 0 && (
+        <Rejilla>
+          {(todas ? fuentes : fuentes.slice(0, FUENTES_A_LA_VISTA)).map((f) => (
+            <Rectangulito
+              key={f.id}
+              a={`/cursos/${curso.id}/fuentes/${f.id}`}
+              icono={f.tipo === 'pdf' ? '📄' : '🖼'}
+              titulo={f.nombre}
+              detalle={f.tipo === 'pdf' ? (f.paginas === 1 ? '1 página' : `${f.paginas} páginas`) : 'Foto'}
+              alerta={alertaDe(f)}
+            />
+          ))}
+        </Rejilla>
+      )}
+      {fuentes.length > FUENTES_A_LA_VISTA && (
+        <button type="button" className="boton-enlace" onClick={() => setTodas(!todas)}>{todas ? 'Ver menos' : `Ver las ${fuentes.length} fuentes`}</button>
+      )}
       {espacio && (
         <small className="tenue">
           Espacio usado por la app: {tamanoLegible(espacio.usado)} · disponible: {tamanoLegible(espacio.libre)}
@@ -110,6 +124,15 @@ export default function FuentesCurso({ curso }: { curso: Curso }) {
       )}
     </div>
   )
+}
+
+// Solo si hay algo que atender; una fuente lista muestra sus páginas.
+function alertaDe(f: Fuente): string | undefined {
+  if (f.estado === 'lista') return undefined
+  if (f.estado === 'procesando' && !seEstaLeyendo(f.id)) return 'Se interrumpió: entra para volver a leerla'
+  if (f.estado === 'sin-archivo') return 'Falta el archivo'
+  if (f.estado === 'sin-texto') return 'Escaneado, sin texto'
+  return NOMBRES_ESTADO_FUENTE[f.estado]
 }
 
 function esSinEspacio(e: unknown): boolean {

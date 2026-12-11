@@ -1,9 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { aprobarIndice, descartarPropuesta, estimarIndice, pedirIndice, type EstimacionIndice } from '../datos/indice.ts'
-import { volverADivisionDelPdf } from '../datos/fuentes.ts'
 import type { Fuente, PropuestaIndice, Rango } from '../datos/tipos.ts'
-import { leerPdfEnNavegador } from '../fuentes/navegador.ts'
 import { PAGINAS_MAXIMAS_INDICE, paginasDeRangos, paginasSinTema, rangosATexto, rangosDePaginas, textoARangos } from '../ia/indice.ts'
 import { solesLegible } from '../ia/precios.ts'
 import { textoDeError } from '../ia/tipos.ts'
@@ -53,7 +51,7 @@ function Pedir({ fuente, aviso }: { fuente: Fuente; aviso: string }) {
       {aviso && <p className="exito" role="status">{aviso}</p>}
       <p className="tenue sin-margen">
         {yaTiene
-          ? 'Este PDF ya está organizado con el índice que aprobaste. Puedes pedir otro si quieres rehacerlo.'
+          ? 'Ya aprobaste el índice de este PDF: sus temas están en el curso. Puedes pedir otro si quieres rehacerlo.'
           : 'Claude lee todo el documento (con lo leído de las imágenes) y propone temas con sus páginas. Tú lo revisas y lo apruebas antes de que se cree nada.'}
       </p>
 
@@ -62,7 +60,7 @@ function Pedir({ fuente, aviso }: { fuente: Fuente; aviso: string }) {
           {yaTiene ? 'Volver a proponer el índice…' : 'Proponer un índice de temas…'}
         </button>
       )}
-      {fase.tipo === 'inicio' && yaTiene && <VolverAlPdf fuente={fuente} />}
+      {fase.tipo === 'inicio' && yaTiene && <Link to={`/cursos/${fuente.cursoId}`} className="enlace-volver">Ver los temas del curso</Link>}
       {fase.tipo === 'calculando' && <p className="sin-margen" role="status">Calculando el costo…</p>}
       {fase.tipo === 'confirmar' && <Costo e={fase.e} alCancelar={() => setFase({ tipo: 'inicio' })} alPedir={pedir} />}
       {fase.tipo === 'pidiendo' && (
@@ -73,43 +71,6 @@ function Pedir({ fuente, aviso }: { fuente: Fuente; aviso: string }) {
           {error} {/clave de Claude/.test(error) && <Link to="/ajustes" className="enlace-volver">Ir a Ajustes</Link>}
         </p>
       )}
-    </div>
-  )
-}
-
-// Deshace el índice por IA: el PDF vuelve a dividirse como al subirlo. Gratis (se hace en el celular).
-function VolverAlPdf({ fuente }: { fuente: Fuente }) {
-  const [abierto, setAbierto] = useState(false)
-  const [progreso, setProgreso] = useState<string>()
-  const [error, setError] = useState('')
-  if (!abierto) return <button type="button" className="boton-enlace" onClick={() => setAbierto(true)}>Volver a la división del PDF…</button>
-  return (
-    <div className="seccion">
-      <span>
-        Las carpetas vuelven a ser las partes del PDF (sus capítulos, o bloques de 10 páginas), sin tema asignado. Se conserva lo que Claude leyó de las
-        imágenes. Los temas que creó el índice y sus preguntas no se borran.
-      </span>
-      {error && <span className="error">{error}</span>}
-      <div className="fila-botones">
-        <button type="button" className="boton-secundario" disabled={progreso !== undefined} onClick={() => setAbierto(false)}>Cancelar</button>
-        <button
-          type="button"
-          className="boton-secundario"
-          disabled={progreso !== undefined}
-          onClick={async () => {
-            setError('')
-            setProgreso('Dividiendo…')
-            try {
-              await volverADivisionDelPdf(fuente.id, leerPdfEnNavegador, (h, t) => h % 10 === 0 && setProgreso(`Leyendo página ${h} de ${t}…`))
-            } catch (e) {
-              setError(textoDeError(e))
-              setProgreso(undefined)
-            }
-          }}
-        >
-          {progreso ?? 'Sí, volver a la división del PDF'}
-        </button>
-      </div>
     </div>
   )
 }
@@ -184,7 +145,7 @@ function Revision({ fuente, propuesta, alAprobar }: { fuente: Fuente; propuesta:
         sugeridosMarcados.map(({ nombre, motivo, antesDe }) => ({ nombre, motivo, antesDe })),
       )
       const partes = [r.creados > 0 && `se ${r.creados === 1 ? 'creó 1 tema' : `crearon ${r.creados} temas`}`, r.reutilizados > 0 && `${r.reutilizados} ya ${r.reutilizados === 1 ? 'existía' : 'existían'} y se ${r.reutilizados === 1 ? 'usó' : 'usaron'}`, r.sugeridos > 0 && `${r.sugeridos === 1 ? 'se agregó 1 tema sugerido' : `se agregaron ${r.sugeridos} temas sugeridos`} por la IA (sin páginas)`].filter(Boolean)
-      alAprobar(`Índice aprobado: ${partes.join(' y ')}. Abajo están las carpetas de cada tema.`)
+      alAprobar(`Índice aprobado: ${partes.join(' y ')}. Están en la lista de temas del curso.`)
     } catch (e) {
       setError(textoDeError(e))
       setOcupado(false)
@@ -205,32 +166,30 @@ function Revision({ fuente, propuesta, alAprobar }: { fuente: Fuente; propuesta:
         </details>
       )}
 
+      <p className="tenue sin-margen">Toca un tema para ver su resumen y corregirlo.</p>
       {filas.map((f, i) => {
         const l = leidas[i]
         const n = paginasDeRangos(l.rangos).length
+        const problema = !f.marcado ? '' : l.error || (f.nombre.trim() ? '' : 'Escribe el nombre del tema.')
         return (
-          <div key={i} className={`seccion${f.marcado ? '' : ' desmarcada'}`}>
-            <label className="fila-check sin-margen">
-              <input type="checkbox" checked={f.marcado} onChange={() => cambiar(i, { marcado: !f.marcado })} />
-              <span className="tenue">Tema {i + 1}{f.marcado ? '' : ' (no se creará)'}</span>
+          <FilaPlegada
+            key={i}
+            marcado={f.marcado}
+            alMarcar={() => cambiar(i, { marcado: !f.marcado })}
+            nombre={f.nombre.trim() || `Tema ${i + 1}`}
+            detalle={!f.marcado ? 'No se creará' : l.error ? f.paginas : `${n === 1 ? 'p.' : 'pp.'} ${rangosATexto(l.rangos).replace(/-/g, '–')} · ${n === 1 ? '1 página' : `${n} páginas`}`}
+            problema={problema}
+          >
+            <label className="campo">
+              <span>Nombre</span>
+              <input value={f.nombre} disabled={!f.marcado} onChange={(e) => cambiar(i, { nombre: e.target.value })} />
             </label>
-            <input aria-label={`Nombre del tema ${i + 1}`} value={f.nombre} disabled={!f.marcado} onChange={(e) => cambiar(i, { nombre: e.target.value })} />
-            <label className="selector-tema">
-              <span className="tenue">Páginas:</span>
-              <input
-                aria-label={`Páginas del tema ${i + 1}`}
-                value={f.paginas}
-                disabled={!f.marcado}
-                inputMode="text"
-                onChange={(e) => cambiar(i, { paginas: e.target.value })}
-                style={{ flex: '1 1 140px', width: 'auto' }}
-              />
-              {!l.error && <span className="tenue">{n === 1 ? '1 página' : `${n} páginas`}</span>}
+            <label className="campo">
+              <span>Páginas</span>
+              <input value={f.paginas} disabled={!f.marcado} inputMode="text" placeholder="3-10, 15" onChange={(e) => cambiar(i, { paginas: e.target.value })} />
             </label>
-            {f.marcado && l.error && <span className="error">{l.error}</span>}
-            {f.marcado && !f.nombre.trim() && <span className="error">Escribe el nombre del tema.</span>}
             {f.resumen && <span className="tenue">{f.resumen}</span>}
-          </div>
+          </FilaPlegada>
         )
       })}
 
@@ -242,20 +201,21 @@ function Revision({ fuente, propuesta, alAprobar }: { fuente: Fuente; propuesta:
             saldrían solo del conocimiento de la IA, así que se piden aparte y con aviso.
           </p>
           {sugeridos.map((x, i) => (
-            <div key={i} className={`seccion${x.marcado ? '' : ' desmarcada'}`}>
-              <label className="fila-check sin-margen">
-                <input type="checkbox" checked={x.marcado} onChange={() => setSugeridos((l) => l.map((y, j) => (j === i ? { ...y, marcado: !y.marcado } : y)))} />
-                <span className="tenue">{x.marcado ? 'Se creará (vacío)' : 'No se creará'}</span>
+            <FilaPlegada
+              key={i}
+              marcado={x.marcado}
+              alMarcar={() => setSugeridos((l) => l.map((y, j) => (j === i ? { ...y, marcado: !y.marcado } : y)))}
+              nombre={x.nombre.trim() || `Sugerencia ${i + 1}`}
+              detalle={x.marcado ? 'Se creará (vacío)' : 'No se creará'}
+              problema={x.marcado && !x.nombre.trim() ? 'Escribe el nombre del tema.' : ''}
+            >
+              <label className="campo">
+                <span>Nombre</span>
+                <input value={x.nombre} disabled={!x.marcado} onChange={(e) => setSugeridos((l) => l.map((y, j) => (j === i ? { ...y, nombre: e.target.value } : y)))} />
               </label>
-              <input
-                aria-label={`Nombre del tema sugerido ${i + 1}`}
-                value={x.nombre}
-                disabled={!x.marcado}
-                onChange={(e) => setSugeridos((l) => l.map((y, j) => (j === i ? { ...y, nombre: e.target.value } : y)))}
-              />
               <span className="tenue">Antes de: "{x.antesDe}"</span>
               {x.motivo && <span className="tenue">Por qué: {x.motivo}</span>}
-            </div>
+            </FilaPlegada>
           ))}
         </div>
       )}
@@ -269,8 +229,8 @@ function Revision({ fuente, propuesta, alAprobar }: { fuente: Fuente; propuesta:
         </p>
       )}
       <p className="tenue sin-margen">
-        Al aprobar, este PDF se organiza con estos temas en lugar de su división actual. Si en el curso ya hay un tema con el mismo nombre, se usa ese. Tus
-        preguntas no se tocan.
+        Al aprobar, los temas se crean en el curso y cada uno recuerda sus páginas de este PDF (en lugar de las asignadas antes). Si ya hay un tema con el mismo
+        nombre, se usa ese. Tus preguntas no se tocan.
       </p>
       {error && <p className="error" role="status">{error}</p>}
 
@@ -289,6 +249,28 @@ function Revision({ fuente, propuesta, alAprobar }: { fuente: Fuente; propuesta:
           </button>
         </div>
       )}
+    </div>
+  )
+}
+
+// Un tema de la propuesta, plegado: casilla, nombre y páginas. Al tocarlo se abre para leerlo y
+// corregirlo. Si tiene un error, se ve aunque esté cerrado.
+function FilaPlegada(props: { marcado: boolean; alMarcar: () => void; nombre: string; detalle: string; problema: string; children: ReactNode }) {
+  const [abierta, setAbierta] = useState(false)
+  return (
+    <div className={`tarjeta plegado${props.marcado ? '' : ' desmarcada'}${props.problema ? ' con-error' : ''}`}>
+      <div className="plegado-fila">
+        <input type="checkbox" aria-label={`Crear el tema ${props.nombre}`} checked={props.marcado} onChange={props.alMarcar} />
+        <button type="button" className="plegado-cabecera" aria-expanded={abierta} onClick={() => setAbierta(!abierta)}>
+          <span className="plegado-texto">
+            <strong>{props.nombre}</strong>
+            <span className="tenue">{props.detalle}</span>
+            {props.problema && <span className="error">{props.problema}</span>}
+          </span>
+          <span className="flecha" aria-hidden="true">▸</span>
+        </button>
+      </div>
+      {abierta && <div className="plegado-contenido">{props.children}</div>}
     </div>
   )
 }

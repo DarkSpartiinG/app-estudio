@@ -5,9 +5,13 @@ import {
   asignarTemas,
   borrarFuente,
   crearTemasDesdePartes,
+  guardarOrdenFuentes,
+  leerOrdenFuentes,
+  ordenarFuentes,
   partesDeFuente,
   partesDeTema,
   releerPdf,
+  renombrarFuente,
   subirImagen,
   subirPdf,
   textoDeParte,
@@ -142,6 +146,33 @@ describe('partes y temas', () => {
     await subirImagen(curso, pdf(), 'foto.jpg', async (x) => x)
     await borrarCurso(curso)
     for (const t of [db.fuentes, db.archivos, db.paginas, db.partes]) expect(await t.count()).toBe(0)
+  })
+})
+
+describe('renombrar y ordenar fuentes', () => {
+  it('renombrar cambia solo el nombre; en una foto, también el de su parte', async () => {
+    const id = await subirPdf(curso, pdf(), 'libro.pdf', lector)
+    const foto = await subirImagen(curso, pdf(), 'IMG_001.jpg', async (x) => x)
+    await renombrarFuente(id, '  Energía eólica ')
+    await renombrarFuente(foto, 'Pizarra clase 3.jpg')
+    expect(await db.fuentes.get(id)).toMatchObject({ nombre: 'Energía eólica', paginas: 30, estado: 'lista' })
+    expect((await partesDeFuente(id)).map((p) => p.titulo)).toContain('1 Materia')
+    expect((await partesDeFuente(foto)).map((p) => p.titulo)).toEqual(['Pizarra clase 3'])
+    await expect(renombrarFuente(id, '   ')).rejects.toThrow(/nombre/)
+  })
+
+  it('ordena por nombre (Clase 2 antes que Clase 10) o por fecha de subida, y recuerda la elección', async () => {
+    await subirPdf(curso, pdf(), 'Clase 10.pdf', lector, undefined, new Date('2026-12-01T10:00:00Z'))
+    await subirPdf(curso, pdf(), 'clase 2.pdf', lector, undefined, new Date('2026-12-03T10:00:00Z'))
+    await subirPdf(curso, pdf(), 'Álgebra.pdf', lector, undefined, new Date('2026-12-02T10:00:00Z'))
+    const fuentes = await db.fuentes.toArray()
+    const en = (o: Parameters<typeof ordenarFuentes>[1]) => ordenarFuentes(fuentes, o).map((f) => f.nombre)
+    expect(en('nombre')).toEqual(['Álgebra.pdf', 'clase 2.pdf', 'Clase 10.pdf'])
+    expect(en('recientes')).toEqual(['clase 2.pdf', 'Álgebra.pdf', 'Clase 10.pdf'])
+    expect(en('antiguas')).toEqual(['Clase 10.pdf', 'Álgebra.pdf', 'clase 2.pdf'])
+    expect(await leerOrdenFuentes()).toBe('recientes') // por defecto
+    await guardarOrdenFuentes('nombre')
+    expect(await leerOrdenFuentes()).toBe('nombre')
   })
 })
 

@@ -78,24 +78,6 @@ export async function releerPdf(fuenteId: string, leer: LectorPdf, alAvanzar?: (
   await leerYGuardar(fuente, archivo.datos, leer, alAvanzar)
 }
 
-// Deja el PDF dividido como al subirlo (por su índice, sus títulos o en bloques), por ejemplo para
-// deshacer el índice de temas por IA. No toca el texto de las páginas ni lo que la IA leyó de las
-// imágenes, y no borra temas ni preguntas: solo cambian las partes (quedan sin tema asignado).
-export async function volverADivisionDelPdf(fuenteId: string, leer: LectorPdf, alAvanzar?: (h: number, t: number) => void): Promise<void> {
-  const [fuente, archivo] = await Promise.all([db.fuentes.get(fuenteId), db.archivos.get(fuenteId)])
-  if (!fuente || fuente.tipo !== 'pdf') throw new Error('La fuente no existe.')
-  if (!archivo) throw new Error('Falta el archivo de este PDF. Bórralo y vuelve a subirlo.')
-  const r = await leer(archivo.datos, alAvanzar)
-  const partes = aPartes(r.partes, fuente)
-  await db.transaction('rw', [db.fuentes, db.partes, db.generaciones], async () => {
-    const viejas = await db.partes.where('fuenteId').equals(fuenteId).primaryKeys()
-    await db.generaciones.where('parteId').anyOf(viejas).delete()
-    await db.partes.bulkDelete(viejas)
-    await db.partes.bulkAdd(partes)
-    await db.fuentes.update(fuenteId, { metodo: r.metodo })
-  })
-}
-
 // Guarda una foto (reducida) como una fuente de una sola "página".
 export async function subirImagen(cursoId: string, archivo: Blob, nombre: string, reducir: ReductorImagen, ahora = new Date()): Promise<string> {
   const datos = await reducir(archivo)
@@ -110,13 +92,57 @@ export async function subirImagen(cursoId: string, archivo: Blob, nombre: string
     estado: 'lista',
     creado: ahora.toISOString(),
   }
-  const titulo = nombre.replace(/\.[a-z0-9]+$/i, '') || 'Foto'
+  const titulo = sinExtension(nombre) || 'Foto'
   await db.transaction('rw', db.fuentes, db.archivos, db.partes, async () => {
     await db.fuentes.add(fuente)
     await db.archivos.add({ fuenteId: fuente.id, datos })
     await db.partes.add({ id: nuevoId(), fuenteId: fuente.id, cursoId, padreId: null, titulo, desde: 1, hasta: 1, orden: 0, sugerirTema: false, temaIds: [] })
   })
   return fuente.id
+}
+
+const sinExtension = (nombre: string) => nombre.replace(/\.[a-z0-9]+$/i, '')
+
+// Cambia solo el nombre con que se ve la fuente; el archivo, sus páginas y sus temas no cambian.
+// En las fotos, su única parte lleva el mismo nombre: también se actualiza.
+export async function renombrarFuente(fuenteId: string, nombre: string): Promise<void> {
+  const limpio = nombre.trim()
+  if (!limpio) throw new Error('Escribe el nombre de la fuente.')
+  await db.transaction('rw', db.fuentes, db.partes, async () => {
+    const fuente = await db.fuentes.get(fuenteId)
+    if (!fuente) throw new Error('La fuente no existe.')
+    await db.fuentes.update(fuenteId, { nombre: limpio })
+    if (fuente.tipo === 'imagen') await db.partes.where('fuenteId').equals(fuenteId).modify({ titulo: sinExtension(limpio) || 'Foto' })
+  })
+}
+
+// ---- Orden de la lista de fuentes (se recuerda en este dispositivo) ----
+
+export type OrdenFuentes = 'recientes' | 'antiguas' | 'nombre'
+
+export const ORDENES_FUENTES: { valor: OrdenFuentes; nombre: string }[] = [
+  { valor: 'recientes', nombre: 'Más recientes primero' },
+  { valor: 'antiguas', nombre: 'Más antiguas primero' },
+  { valor: 'nombre', nombre: 'Nombre (A–Z)' },
+]
+
+export function ordenarFuentes(fuentes: Fuente[], orden: OrdenFuentes): Fuente[] {
+  // "numeric": "Clase 2" va antes que "Clase 10".
+  const porNombre = (a: Fuente, b: Fuente) => a.nombre.localeCompare(b.nombre, 'es', { numeric: true, sensitivity: 'base' })
+  const porFecha = (a: Fuente, b: Fuente) => a.creado.localeCompare(b.creado)
+  return [...fuentes].sort((a, b) => {
+    if (orden === 'nombre') return porNombre(a, b) || porFecha(a, b)
+    return (orden === 'antiguas' ? porFecha(a, b) : porFecha(b, a)) || porNombre(a, b)
+  })
+}
+
+export async function leerOrdenFuentes(): Promise<OrdenFuentes> {
+  const valor = (await db.dispositivo.get('ordenFuentes'))?.valor
+  return ORDENES_FUENTES.find((o) => o.valor === valor)?.valor ?? 'recientes'
+}
+
+export async function guardarOrdenFuentes(orden: OrdenFuentes): Promise<void> {
+  await db.dispositivo.put({ clave: 'ordenFuentes', valor: orden })
 }
 
 export async function borrarFuente(fuenteId: string): Promise<void> {

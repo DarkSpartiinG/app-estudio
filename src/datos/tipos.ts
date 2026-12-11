@@ -220,8 +220,9 @@ export type Ajuste = { clave: 'topeMinutos' | 'tipoCambio' | 'topeSolesDia' | 't
 // Datos propios de este dispositivo. No viajan en el respaldo.
 //   modoIA: 'auto' (el más barato que funcione) o el id de un proveedor fijo.
 //   pagoConfirmado: el día de estudio en que Miky aceptó gastar dinero real.
+//   ordenFuentes: cómo se ordena la lista de fuentes.
 export type DatoDispositivo = {
-  clave: 'ultimoRespaldo' | 'modoIA' | 'pagoConfirmado'
+  clave: 'ultimoRespaldo' | 'modoIA' | 'pagoConfirmado' | 'ordenFuentes'
   valor: string
 }
 

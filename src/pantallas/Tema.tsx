@@ -22,6 +22,8 @@ import { esNueva } from '../motor/memoria.ts'
 import { tarjetasParaEstudiarTema } from '../motor/sesion.ts'
 import { useAhora, useMedidor } from './useMedidor.ts'
 import { partesDeTema } from '../datos/fuentes.ts'
+import { rangosATexto, unirRangos } from '../ia/indice.ts'
+import { Rectangulito, Rejilla } from '../piezas/Piezas.tsx'
 import { CrearConIA, PorRevisar } from './PreguntasIA.tsx'
 import { AvisoIA, TextoConMarcas } from './MarcasIA.tsx'
 
@@ -123,37 +125,40 @@ function DetalleTema({ curso, tema, tarjetas: todas, otros }: Props) {
       <h2>Organizar</h2>
       <Unir tema={tema} otros={otros} />
       {tarjetas.length >= 2 && <Dividir tema={tema} tarjetas={tarjetas} />}
-      <Borrar tema={tema} cantidad={tarjetas.length} />
+      <Borrar tema={tema} cantidad={todas.length} />
     </section>
   )
 }
 
 // Las partes de fuentes asignadas a este tema: es lo que usará la IA para crear preguntas (hito 5).
 function FuentesDelTema({ tema }: { tema: TTema }) {
-  const partes = useLiveQuery(async () => {
+  const fuentesDelTema = useLiveQuery(async () => {
     const lista = await partesDeTema(tema.id)
     const fuentes = new Map((await db.fuentes.bulkGet([...new Set(lista.map((p) => p.fuenteId))])).filter((f) => !!f).map((f) => [f!.id, f!]))
-    return lista.map((p) => ({ parte: p, fuente: fuentes.get(p.fuenteId) }))
+    // Una fila por fuente, con todas sus páginas juntas: "libro.pdf · pp. 3–10, 15".
+    return [...fuentes.values()].map((fuente) => ({ fuente, rangos: unirRangos(lista.filter((p) => p.fuenteId === fuente.id).map((p) => ({ desde: p.desde, hasta: p.hasta }))) }))
   }, [tema.id])
-  if (!partes) return null
+  if (!fuentesDelTema) return null
   return (
     <>
       <h2>Fuentes de este tema</h2>
-      {partes.length === 0 ? (
+      {fuentesDelTema.length === 0 ? (
         <p className="tenue sin-margen">
-          Ninguna todavía. Sube un PDF o una foto en la pantalla del curso y asígnale este tema; la IA usará solo eso para crear preguntas.
+          Ninguna todavía. Las páginas se asignan dentro de cada fuente: en los PDF, con el índice de temas por IA (o en “Capítulos”, si es un libro grande); en las
+          fotos, eligiendo su tema.
         </p>
       ) : (
-        partes.map(({ parte, fuente }) => (
-          <Link key={parte.id} to={`/cursos/${tema.cursoId}/fuentes/${parte.fuenteId}`} className="tarjeta enlace fila-parte">
-            <span>
-              <strong>{parte.titulo}</strong>
-              <br />
-              <span className="tenue">{fuente?.nombre ?? 'Fuente'}</span>
-            </span>
-            {fuente?.tipo === 'pdf' && <span className="tenue">{parte.desde === parte.hasta ? `p. ${parte.desde}` : `pp. ${parte.desde}–${parte.hasta}`}</span>}
-          </Link>
-        ))
+        <Rejilla>
+          {fuentesDelTema.map(({ fuente, rangos }) => {
+            const ruta = `/cursos/${tema.cursoId}/fuentes/${fuente.id}`
+            const texto = rangosATexto(rangos)
+            return fuente.tipo === 'pdf' ? (
+              <Rectangulito key={fuente.id} a={`${ruta}/paginas?ver=${texto.replace(/\s/g, '')}`} icono="📄" titulo={fuente.nombre} detalle={`${/^\d+$/.test(texto) ? 'p.' : 'pp.'} ${texto.replace(/-/g, '–')}`} />
+            ) : (
+              <Rectangulito key={fuente.id} a={ruta} icono="🖼" titulo={fuente.nombre} detalle="Foto" />
+            )
+          })}
+        </Rejilla>
       )}
     </>
   )
