@@ -32,27 +32,36 @@ const brilloMiniatura = Number(valor('filtro-miniatura').match(/[\d.]+/)![0])
 const diapositiva: Color = [255 * brilloMiniatura, 255 * brilloMiniatura, 255 * brilloMiniatura, 1]
 const barra = sobre(color('glass'), diapositiva)
 
+// La zona más iluminada: la parte clara del cristal justo encima de cada luz del fondo, y donde se juntan dos.
+const iluminado = (...luces: string[]) => sobre(color('cristal-claro'), luces.reduce((f, l) => sobre(color(l), f), fondo))
+
 describe('contraste (mínimo 4,5 para leer)', () => {
   const superficies: [string, Color][] = [
     ['fondo', fondo],
     ['tarjeta', tarjeta],
     ['tarjeta dentro de otra', sobre(color('superficie'), tarjeta)],
+    ['cristal sobre la luz roja', iluminado('luz-roja')],
+    ['cristal sobre la luz azul', iluminado('luz-azul')],
+    ['cristal donde se juntan las luces de abajo', iluminado('luz-azul-baja', 'luz-roja-baja')],
     ['superficie sólida', color('superficie-solida')],
     ['ventana sobre el velo', sobre(color('glass'), tarjeta)],
   ]
   it.each(superficies)('textos sobre %s', (_, s) => {
     for (const t of ['texto', 'tenue', 'acento-texto', 'exito', 'aviso', 'error']) expect(contraste(color(t), s), t).toBeGreaterThanOrEqual(4.5)
   })
-  it('letra del botón principal', () => expect(contraste(color('acento-sobre'), color('acento'))).toBeGreaterThanOrEqual(4.5))
+  it('letra del botón principal', () => expect(contraste(color('acento-sobre'), color('acento')), 'parte clara del botón').toBeGreaterThanOrEqual(4.5))
   it.each(['exito', 'aviso', 'error'])('etiqueta de color: %s', (t) => {
     expect(contraste(color(t), sobre(color(`${t}-suave`), tarjeta))).toBeGreaterThanOrEqual(4.5)
   })
   it('barra de abajo con una diapositiva blanca detrás', () => {
     expect(contraste(color('tenue'), barra)).toBeGreaterThanOrEqual(4.5)
     expect(contraste(color('texto'), sobre(color('acento-suave'), barra))).toBeGreaterThanOrEqual(4.5)
-    expect(contraste(color('acento-texto'), sobre(color('acento-suave'), barra))).toBeGreaterThanOrEqual(3) // ícono
+    expect(contraste(color('acento-linea'), sobre(color('acento-suave'), barra))).toBeGreaterThanOrEqual(3) // ícono
   })
-  it('bordes de campos y botones (mínimo 3)', () => expect(contraste(sobre(color('borde-campo'), tarjeta), fondo)).toBeGreaterThanOrEqual(3))
+  it('íconos y círculos sobre las luces (mínimo 3)', () => {
+    for (const l of ['luz-roja', 'luz-azul']) expect(contraste(color('acento-linea'), iluminado(l)), l).toBeGreaterThanOrEqual(3)
+  })
+  it('bordes de campos (mínimo 3)', () => expect(contraste(sobre(color('borde-campo'), tarjeta), fondo)).toBeGreaterThanOrEqual(3))
 })
 
 describe('el estilo está en un solo lugar', () => {

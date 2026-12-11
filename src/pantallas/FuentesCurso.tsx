@@ -5,6 +5,7 @@ import { carpetasDelCurso, crearCarpeta, moverFuentes, repartirFuentes } from '.
 import { guardarOrdenFuentes, leerOrdenFuentes, ordenarFuentes, ORDENES_FUENTES, seEstaLeyendo, subirImagen, subirPdf, type OrdenFuentes } from '../datos/fuentes.ts'
 import { NOMBRES_ESTADO_FUENTE, type Carpeta, type Curso, type Fuente } from '../datos/tipos.ts'
 import { leerPdfEnNavegador, reducirImagen, tamanoLegible } from '../fuentes/navegador.ts'
+import { Icono } from '../piezas/Icono.tsx'
 import { FilaNombre, Rectangulito, RectangulitoMarcable, Rejilla } from '../piezas/Piezas.tsx'
 import { useRecordado } from '../piezas/useRecordado.ts'
 
@@ -83,7 +84,7 @@ export default function FuentesCurso({ curso, carpeta }: { curso: Curso; carpeta
   return (
     <div className="pila">
       <div className="titulo-seccion">
-        <h2>Fuentes{total > 0 && ` (${total})`}</h2>
+        <h2>Fuentes{total > 0 && <span className="cuenta">{total}</span>}</h2>
         <button type="button" className="boton-secundario boton-corto" disabled={ocupado} onClick={() => entrada.current?.click()}>
           + Subir PDF o fotos
         </button>
@@ -100,21 +101,19 @@ export default function FuentesCurso({ curso, carpeta }: { curso: Curso; carpeta
         </div>
       )}
       {aviso && <p className={aviso.tipo === 'ok' ? 'exito' : 'error'} role="status">{aviso.texto}</p>}
-      {!moviendo && (!carpeta || (fuentes.length > 0 && carpetas.length > 0)) && (
-        <div className="fila-botones">
-          {!carpeta && !creando && <button type="button" className="boton-secundario boton-corto" onClick={() => setCreando(true)}>+ Nueva carpeta</button>}
-          {fuentes.length > 0 && carpetas.length > 0 && <button type="button" className="boton-secundario boton-corto" onClick={() => setMoviendo(true)}>Mover…</button>}
-        </div>
-      )}
+      <div className="acciones">
+        {!moviendo && !carpeta && !creando && <button type="button" className="boton-discreto" onClick={() => setCreando(true)}><Icono nombre="mas" />Nueva carpeta</button>}
+        {!moviendo && fuentes.length > 0 && carpetas.length > 0 && <button type="button" className="boton-discreto" onClick={() => setMoviendo(true)}><Icono nombre="mover" />Mover…</button>}
+        {fuentes.length > 1 && (
+          <label className="ordenar discreto">
+            <span className="solo-lector">Ordenar:</span>
+            <select value={orden} onChange={(e) => guardarOrdenFuentes(e.target.value as OrdenFuentes)}>
+              {ORDENES_FUENTES.map((o) => <option key={o.valor} value={o.valor}>{o.nombre}</option>)}
+            </select>
+          </label>
+        )}
+      </div>
       {creando && <FilaNombre etiqueta="Nombre de la carpeta" boton="Crear" alGuardar={(nombre) => crearCarpeta(curso.id, nombre)} alCerrar={() => setCreando(false)} />}
-      {fuentes.length > 1 && (
-        <label className="ordenar">
-          <span className="tenue">Ordenar:</span>
-          <select value={orden} onChange={(e) => guardarOrdenFuentes(e.target.value as OrdenFuentes)}>
-            {ORDENES_FUENTES.map((o) => <option key={o.valor} value={o.valor}>{o.nombre}</option>)}
-          </select>
-        </label>
-      )}
       {total === 0 && !ocupado && (
         <div className="tarjeta vacia">
           {carpeta ? 'Esta carpeta está vacía. Sube algo aquí o, desde el curso, toca “Mover…”.' : 'Sube los PDF y fotos de este curso. Se guardan solo en este dispositivo.'}

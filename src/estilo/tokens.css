@@ -10,35 +10,58 @@
 
   /* Fondos. Las superficies son translúcidas; la "sólida" es para lo que tapa a otra cosa. */
   --fondo: #0b0a0f; /* se repite en index.html y vite.config.ts (barra y arranque del celular) */
-  --brillo: radial-gradient(120% 60% at 85% -10%, rgba(224, 36, 58, 0.13), transparent 70%);
+  /* Luces del fondo: son lo que el cristal deja ver. Degradados quietos: casi no gastan batería.
+     El azul es solo luz; el único color de acento es el rojo. */
+  --luz-roja: rgba(224, 36, 58, 0.34);
+  --luz-azul: rgba(46, 92, 255, 0.3);
+  --luz-roja-baja: rgba(224, 36, 58, 0.2);
+  --luz-azul-baja: rgba(46, 92, 255, 0.2);
+  --luces:
+    radial-gradient(min(75vw, 640px) 380px at 4% 190px, var(--luz-roja), transparent),
+    radial-gradient(min(80vw, 700px) 420px at 100% 250px, var(--luz-azul), transparent),
+    radial-gradient(min(80vw, 640px) 360px at 100% 92%, var(--luz-roja-baja), transparent),
+    radial-gradient(min(80vw, 640px) 380px at 0% 78%, var(--luz-azul-baja), transparent);
+
+  /* Cristal: degradado translúcido, filo de arriba más claro y sombra. No usa desenfoque. */
+  --cristal-claro: rgba(255, 255, 255, 0.11);
+  --cristal-oscuro: rgba(255, 255, 255, 0.035);
+  --cristal: linear-gradient(165deg, var(--cristal-claro), var(--cristal-oscuro) 70%);
+  --cristal-sombra: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 12px 32px rgba(0, 0, 0, 0.28);
+  --resplandor: 0 0 60px -12px rgba(224, 36, 58, 0.5), 0 0 90px -10px rgba(46, 92, 255, 0.35);
   --superficie: rgba(255, 255, 255, 0.055);
   --superficie-alta: rgba(255, 255, 255, 0.1);
   --superficie-solida: #201e25;
-  --borde: rgba(255, 255, 255, 0.12);
-  --borde-campo: rgba(255, 255, 255, 0.36); /* los campos y botones se tienen que distinguir */
+  --borde: rgba(255, 255, 255, 0.1);
+  --borde-campo: rgba(255, 255, 255, 0.36); /* los campos se tienen que distinguir */
 
-  /* Efecto glass: solo la barra de abajo y lo que se abre encima */
-  --glass: rgba(24, 22, 29, 0.86);
+  /* Desenfoque real: solo la barra, lo que se abre encima y las tarjetas grandes de Hoy.
+     NIVEL: si un celular se traba, basta con bajar este número (0px lo apaga). */
+  --nivel-desenfoque: 16px;
+  --glass: rgba(27, 25, 36, 0.84);
   --glass-solido: rgba(24, 22, 29, 0.98); /* si el celular no puede desenfocar */
-  --desenfoque: blur(18px) saturate(1.4);
+  --desenfoque: blur(var(--nivel-desenfoque)) saturate(1.5);
   --velo: rgba(0, 0, 0, 0.6);
   --sombra: 0 10px 30px rgba(0, 0, 0, 0.45);
 
   /* Texto */
   --texto: #f3f2f6;
-  --tenue: #a7a5b1;
+  --tenue: #b4b2be;
 
-  /* Acento: el relleno es para botones (con letra blanca); el otro, para textos, íconos y círculos */
+  /* Acento: el relleno es para botones (con letra blanca); los claros, para textos e íconos */
   --acento: #e0243a;
+  --acento-hondo: #c51b30;
+  --acento-relleno: linear-gradient(180deg, var(--acento), var(--acento-hondo));
+  --acento-brillo: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 6px 26px rgba(224, 36, 58, 0.5);
   --acento-sobre: #ffffff;
-  --acento-texto: #ff6b74;
-  --acento-suave: rgba(224, 36, 58, 0.22);
+  --acento-texto: #ff8a91; /* se lee incluso sobre la parte más iluminada del fondo */
+  --acento-linea: #ff5561; /* íconos y círculos */
+  --acento-suave: rgba(224, 36, 58, 0.3);
 
   /* Estados */
   --exito: #5fd39a;
-  --exito-suave: rgba(95, 211, 154, 0.14);
+  --exito-suave: rgba(95, 211, 154, 0.1);
   --aviso: #f5b955;
-  --aviso-suave: rgba(245, 185, 85, 0.14);
+  --aviso-suave: rgba(245, 185, 85, 0.1);
   --error: #ff9d94;
   --error-suave: rgba(255, 157, 148, 0.12);
 
@@ -52,12 +75,15 @@
 :root {
   /* Letra: una fuente y cinco tamaños */
   --fuente: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --letra-titulo: 2rem;
+  --letra-titulo: clamp(2rem, 10.2vw, 2.6rem);
   --letra-subtitulo: 1.25rem;
-  --letra-normal: 1rem;
-  --letra-chica: 0.9rem;
-  --letra-mini: 0.8rem;
-  --peso-titulo: 500;
+  --letra-normal: 0.95rem;
+  --letra-campo: 1rem;
+  --letra-chica: 0.85rem;
+  --letra-mini: 0.76rem;
+  --peso-titulo: 300;
+  --peso-seccion: 400;
+  --peso-fino: 500;
   --peso-fuerte: 600;
 
   /* Espacios, de menor a mayor */
@@ -69,12 +95,12 @@
   --esp-6: 14px;
   --esp-7: 16px;
   --esp-8: 18px;
-  --esp-9: 22px;
-  --esp-10: 28px;
-  --esp-11: 36px;
+  --esp-9: 24px;
+  --esp-10: 32px;
+  --esp-11: 40px;
 
   /* Esquinas */
-  --radio: 20px;
+  --radio: 24px;
   --radio-boton: 26px;
   --radio-chico: 14px;
   --radio-mini: 10px;
@@ -85,7 +111,9 @@
   --alto-toque: 44px;
   --alto-menu: 66px;
   --margen-menu: 12px;
-  --circulo: 48px;
+  --circulo: 54px;
+  --circulo-grande: 88px;
+  --recuadro: 40px;
   --icono: 1.35em;
   --diapositivas-por-fila: 3;
 }

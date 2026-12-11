@@ -12,7 +12,7 @@ import { useAhora, useMedidor } from './useMedidor.ts'
 import { avance } from '../motor/avance.ts'
 import { Circulo } from '../piezas/Estado.tsx'
 import { Icono } from '../piezas/Icono.tsx'
-import { SeccionPlegable } from '../piezas/Piezas.tsx'
+import { SeccionPlegable, Volver } from '../piezas/Piezas.tsx'
 import { useRecordado } from '../piezas/useRecordado.ts'
 
 export default function Curso() {
@@ -37,7 +37,7 @@ function DetalleCurso({ curso }: { curso: TCurso }) {
   // Arriba lo que más se usa: las fuentes y los temas. Los datos y los exámenes van plegados, al final.
   return (
     <section className="pantalla">
-      <Link to="/cursos" className="enlace-volver">← Volver a Cursos</Link>
+      <Volver a="/cursos" texto="Volver a Cursos" />
       <div className="titulo-con-circulo">
         <div>
           <h1>{curso.nombre}</h1>
@@ -46,7 +46,7 @@ function DetalleCurso({ curso }: { curso: TCurso }) {
             {examen ? `${examen.nombre} ${textoDias(diasEntre(hoy, examen.fecha))}` : 'Sin examen próximo'}
           </p>
         </div>
-        <Circulo valor={preparacion} nombre="Preparación" conNombre />
+        <Circulo valor={preparacion} nombre="Preparación" conNombre grande />
       </div>
 
       {activo && examenesTerminados(curso, hoy) && (

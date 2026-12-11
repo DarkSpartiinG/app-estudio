@@ -9,7 +9,7 @@ import { Icono, type NombreIcono } from './Icono.tsx'
 export function Rectangulito({ a, icono, titulo, detalle, alerta }: { a: string; icono: NombreIcono; titulo: string; detalle: string; alerta?: string }) {
   return (
     <Link to={a} className="rectangulito" title={titulo}>
-      <span className="rectangulito-icono"><Icono nombre={icono} /></span>
+      <span className="recuadro"><Icono nombre={icono} /></span>
       <span className="rectangulito-texto">
         <strong>{titulo}</strong>
         <span className={alerta ? 'urgente' : 'tenue'}>{alerta ?? detalle}</span>
@@ -34,8 +34,21 @@ export function RectangulitoMarcable({ titulo, detalle, marcado, alMarcar }: { t
 // Rejilla de rectangulitos: 2 por fila en el celular, más en pantallas anchas.
 export const Rejilla = ({ children }: { children: ReactNode }) => <div className="rejilla-rectangulitos">{children}</div>
 
+// Botón redondo para volver, arriba de la pantalla.
+export const Volver = ({ a, texto }: { a: string; texto: string }) => (
+  <Link to={a} className="boton-icono volver" aria-label={texto} title={texto}><Icono nombre="izquierda" /></Link>
+)
+
+// Explicación larga, plegada. Los costos y los avisos de gasto nunca van aquí: se ven siempre.
+export const MasInfo = ({ children }: { children: ReactNode }) => (
+  <details className="mas-info">
+    <summary><Icono nombre="derecha" clase="flecha" /> Más información</summary>
+    <p>{children}</p>
+  </details>
+)
+
 // Título de una sección que se abre y se cierra al tocarlo, con una acción opcional a la derecha.
-export function SeccionPlegable(props: { titulo: string; abierta: boolean; alAlternar: () => void; accion?: ReactNode; children: ReactNode }) {
+export function SeccionPlegable(props: { titulo: ReactNode; abierta: boolean; alAlternar: () => void; accion?: ReactNode; children: ReactNode }) {
   return (
     <section className="pila">
       <div className="titulo-seccion">

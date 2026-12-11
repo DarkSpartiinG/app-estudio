@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { moverTemaA } from '../datos/temario.ts'
 import type { Tema } from '../datos/tipos.ts'
+import { MasInfo } from '../piezas/Piezas.tsx'
 import { conMovido, corrimiento, posicionDestino } from '../piezas/arrastre.ts'
 import MenuTema from './MenuTema.tsx'
 
@@ -36,7 +37,8 @@ export default function OrganizarTemas({ temas, preguntas }: { temas: Tema[]; pr
 
   return (
     <>
-      <p className="tenue sin-margen">Arrastra desde ≡ para ordenar. Mantén presionado un tema, o toca ⋮, para renombrarlo, moverlo o eliminarlo.</p>
+      <p className="tenue sin-margen">Arrastra desde ≡ para ordenar. Toca ⋮ para ver más opciones.</p>
+      <MasInfo>Con ⋮, o manteniendo presionado un tema, puedes renombrarlo, moverlo o eliminarlo.</MasInfo>
       <ol ref={marco} className={`tarjeta lista-temas lista-organizar${arrastre ? ' arrastrando' : ''}`}>
         {lista.map((tema, i) => {
           const n = preguntas.get(tema.id) ?? 0

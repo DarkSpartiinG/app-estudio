@@ -7,7 +7,7 @@ import type { Curso, Tarjeta } from '../datos/tipos.ts'
 import { avance } from '../motor/avance.ts'
 import { Circulo, EtiquetaEstado } from '../piezas/Estado.tsx'
 import { Icono } from '../piezas/Icono.tsx'
-import { SeccionPlegable } from '../piezas/Piezas.tsx'
+import { MasInfo, SeccionPlegable } from '../piezas/Piezas.tsx'
 import { useRecordado } from '../piezas/useRecordado.ts'
 import OrganizarTemas from './OrganizarTemas.tsx'
 import { useAhora, useMedidor } from './useMedidor.ts'
@@ -49,10 +49,10 @@ export default function TemarioCurso({ curso }: { curso: Curso }) {
 
   return (
     <SeccionPlegable
-      titulo={`Temas (${temas.length})`}
+      titulo={<>Temas<span className="cuenta">{temas.length}</span></>}
       abierta={abierta}
       alAlternar={() => setAbierta(!abierta)}
-      accion={temas.length > 0 && <button type="button" className="boton-secundario boton-corto" onClick={() => setOrganizando(!organizando)}>{organizando ? 'Listo' : 'Organizar'}</button>}
+      accion={temas.length > 0 && <button type="button" className="boton-discreto" onClick={() => setOrganizando(!organizando)}>{organizando ? 'Listo' : 'Organizar'}</button>}
     >
       {temas.length === 0 && (
         <div className="tarjeta vacia">Todavía no hay temas. Escribe el primero abajo (por ejemplo, “Límites”) o créalos con el índice por IA, dentro de una fuente.</div>
@@ -148,10 +148,11 @@ function ElegirVacios({ curso, vacios, alCerrar }: { curso: Curso; vacios: TemaV
   return (
     <div className="tarjeta peligro">
       <strong>Temas sin ninguna pregunta</strong>
-      <p className="tenue sin-margen">
+      <p className="tenue sin-margen">Revisa cuáles quieres borrar.</p>
+      <MasInfo>
         Vienen marcados solo los que se llaman como una página suelta. Los otros también están vacíos, pero pueden ser temas que acabas de crear. Los temas con
         preguntas, aunque estén “por revisar”, no aparecen aquí.
-      </p>
+      </MasInfo>
       <div className="fila-botones">
         <button type="button" className="boton-secundario" disabled={confirmando} onClick={() => setElegidos(new Set(vacios.map((v) => v.tema.id)))}>Marcar todos</button>
         <button type="button" className="boton-secundario" disabled={confirmando} onClick={() => setElegidos(new Set())}>Desmarcar todos</button>
