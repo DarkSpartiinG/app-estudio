@@ -1,6 +1,6 @@
 # Plan de la versión 1: app personal de estudio
 
-Fecha: 27 de noviembre de 2026 · Actualizado: 10 de diciembre de 2026 · Estado: **hitos 5 y 5b publicados en GitHub (3 de diciembre de 2026).** Cambios de interfaz: **etapa 1 hecha en la laptop, guardada en git y sin publicar**; falta la etapa 2. Del hito 5 falta probar Groq y Gemini con las claves de Miky. App en https://darkspartiing.github.io/app-estudio/.
+Fecha: 27 de noviembre de 2026 · Actualizado: 10 de diciembre de 2026 · Estado: **hitos 5 y 5b publicados en GitHub (3 de diciembre de 2026).** Cambios de interfaz: **etapa 1 publicada y aprobada por Miky en el celular**; el menú y el arrastre de temas están hechos, sin publicar; falta la etapa 2. Del hito 5 falta probar Groq y Gemini con las claves de Miky. App en https://darkspartiing.github.io/app-estudio/.
 
 ---
 
@@ -153,7 +153,7 @@ Reglas de Miky (3 de diciembre de 2026): (1) datos, fórmulas y números solo de
 
 Miky probó la versión publicada con un PDF de 62 diapositivas y pidió separar lo que **estudia** (los temas) de lo que es solo el **escaneo** (las páginas), y manejar las fuentes como un administrador de archivos. Aceptó las 7 recomendaciones de Claude. Son cambios de estructura: más adelante pasará un rediseño visual completo.
 
-**Etapa 1, hecha (sin publicar; falta la prueba de Miky en el celular):**
+**Etapa 1, publicada y aprobada (10 de diciembre de 2026):**
 - **Curso:** arriba una línea con el próximo examen y la preparación; después Fuentes, Temas y, plegado al final, "Datos del curso" (datos, exámenes, editar, terminar y borrar).
 - **Fuentes:** rectangulitos iguales, 2 por fila en el celular; "+ Subir PDF o fotos" siempre arriba de la sección; orden por fecha de subida o por nombre (se recuerda en el dispositivo); se ven 6 y un "Ver las N fuentes".
 - **Una fuente:** nombre (se puede cambiar), páginas, tamaño y fecha de subida; las dos tarjetas de IA; y el rectangulito "Páginas escaneadas".
@@ -165,6 +165,13 @@ Miky probó la versión publicada con un PDF de 62 diapositivas y pidió separar
 - **Quitado:** "Volver a la división del PDF", porque ya no hay carpetas que cambiar y dejaba los temas sin sus páginas.
 - **Error corregido:** las diapositivas 1, 2 y 8 salían con "0 páginas" en la lista principal, porque la app sacaba la página de su carpeta pero dejaba la carpeta vacía. No se había perdido nada.
 - **Estilo:** colores, letra, espacios y esquinas son variables al comienzo de `src/index.css`; las piezas que se repiten están en `src/piezas/`.
+
+**"Organizar" los temas, hecho (sin publicar; falta probar los gestos en el celular).** Reemplaza las flechas ↑↓. Miky aceptó las 4 recomendaciones:
+- Reordenar arrastrando desde ≡ (se guarda al soltar; la lista baja o sube sola cerca del borde).
+- Al mantener presionado un tema, o tocar ⋮, se abre un menú: Renombrar, Mover (al principio, al final o después de otro) y Eliminar. Funciona solo dentro de "Organizar".
+- Eliminar siempre pide confirmación y muestra cuántas preguntas (aprobadas y por revisar) y repasos se perderían. Después hay 10 segundos para "Deshacer", que devuelve el tema con sus preguntas, su historial, sus páginas y su lugar. Si se cierra la app antes, ya no se puede.
+- Mover es solo dentro del mismo curso, porque las fuentes pertenecen a cada curso.
+- Sin librerías nuevas.
 
 **Etapa 2, pendiente:**
 - Carpetas propias dentro de cada curso, de un solo nivel, con su nombre y cuántos archivos tienen.

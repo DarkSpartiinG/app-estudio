@@ -12,6 +12,7 @@ import Tutor from './pantallas/Tutor.tsx'
 import Agenda from './pantallas/Agenda.tsx'
 import Ajustes from './pantallas/Ajustes.tsx'
 import AvisoActualizacion from './AvisoActualizacion.tsx'
+import AvisosDeshacer from './piezas/AvisosDeshacer.tsx'
 
 // Menú principal. Curso se abre desde Cursos y Sesión desde Hoy.
 const menu = [
@@ -54,6 +55,7 @@ export default function App() {
         </Routes>
       </main>
       <AvisoActualizacion />
+      <AvisosDeshacer />
     </div>
   )
 }

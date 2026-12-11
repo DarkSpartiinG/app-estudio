@@ -12,9 +12,11 @@ import {
   crearTema,
   dividirTema,
   editarPregunta,
-  moverTema,
+  moverTemaA,
   renombrarTema,
+  restaurarTema,
   pareceDePaginaSuelta,
+  perdidasDelTema,
   temasDelCurso,
   temasVacios,
   unirTemas,
@@ -46,15 +48,16 @@ describe('temario manual', () => {
     await expect(crearTema(curso, '   ')).rejects.toThrow(/nombre/)
   })
 
-  it('sube y baja temas, sin salirse de la lista', async () => {
+  it('mueve un tema a cualquier posición, sin salirse de la lista', async () => {
     const a = await crearTema(curso, 'A')
     await crearTema(curso, 'B')
     const c = await crearTema(curso, 'C')
-    await moverTema(c, -1)
-    expect(await nombres(curso)).toEqual(['0:A', '1:C', '2:B'])
-    await moverTema(a, -1) // ya es el primero
-    await moverTema(a, 1)
+    await moverTemaA(c, 0)
     expect(await nombres(curso)).toEqual(['0:C', '1:A', '2:B'])
+    await moverTemaA(a, 99)
+    expect(await nombres(curso)).toEqual(['0:C', '1:B', '2:A'])
+    await moverTemaA(c, 1)
+    expect(await nombres(curso)).toEqual(['0:B', '1:C', '2:A'])
   })
 
   it('unir pasa las preguntas con su memoria e historial al otro tema', async () => {
@@ -202,5 +205,42 @@ describe('borrar varios temas vacíos', () => {
     expect(await db.tarjetas.count()).toBe(1)
     expect((await db.partes.get('p1'))!.temaIds).toEqual([bueno])
     expect(await temasDelCurso(otroCurso)).toHaveLength(1)
+  })
+})
+
+describe('eliminar un tema y deshacerlo', () => {
+  it('cuenta lo que se perdería y, al deshacer, todo vuelve igual y en su lugar', async () => {
+    const a = await crearTema(curso, 'A')
+    const b = await crearTema(curso, 'B')
+    await crearTema(curso, 'C')
+    const p1 = await crearPregunta(b, p('1'))
+    await crearPregunta(b, p('2'))
+    const pendiente = await crearPregunta(b, p('3'))
+    await db.tarjetas.update(pendiente, { revision: 'pendiente' })
+    await crearPregunta(a, p('otra'))
+    await registrarRespuesta({ tarjetaId: p1, nota: 'bien', resultado: 'correcta' })
+    await db.partes.add({ id: 'p1', fuenteId: 'f', cursoId: curso, padreId: null, titulo: 'x', desde: 1, hasta: 3, orden: 0, sugerirTema: false, temaIds: [b, a] })
+    await db.generaciones.add({ id: 'g1', temaId: b, parteId: 'p1', trozo: 0, desde: 1, hasta: 3, fecha: '', preguntas: 1, proveedor: 'claude' })
+    expect(await perdidasDelTema(b)).toEqual({ aprobadas: 2, porRevisar: 1, repasos: 1 })
+
+    const foto = async () => JSON.stringify(await Promise.all([db.temas, db.tarjetas, db.intentos, db.partes, db.generaciones].map((t) => t.toArray())))
+    const antes = await foto()
+    const copia = (await borrarTema(b))!
+    expect(await nombres(curso)).toEqual(['0:A', '1:C'])
+    expect([await db.tarjetas.count(), await db.intentos.count(), await db.generaciones.count()]).toEqual([1, 0, 0])
+    expect((await db.partes.get('p1'))!.temaIds).toEqual([a])
+
+    await restaurarTema(copia)
+    expect(await foto()).toBe(antes)
+    await restaurarTema(copia) // tocar dos veces no duplica nada
+    expect(await foto()).toBe(antes)
+  })
+
+  it('no restaura un tema si su curso ya no existe', async () => {
+    const a = await crearTema(curso, 'A')
+    const copia = (await borrarTema(a))!
+    await borrarCurso(curso)
+    await expect(restaurarTema(copia)).rejects.toThrow(/curso/)
+    expect(await db.temas.count()).toBe(0)
   })
 })

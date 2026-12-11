@@ -2,15 +2,16 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../datos/db.ts'
-import { borrarTemasVacios, crearTema, moverTema, temasDelCurso, temasVacios, type TemaVacio } from '../datos/temario.ts'
+import { borrarTemasVacios, crearTema, temasDelCurso, temasVacios, type TemaVacio } from '../datos/temario.ts'
 import type { Curso, Tarjeta } from '../datos/tipos.ts'
 import { avance, NOMBRES_ESTADO } from '../motor/avance.ts'
 import { SeccionPlegable } from '../piezas/Piezas.tsx'
 import { useRecordado } from '../piezas/useRecordado.ts'
+import OrganizarTemas from './OrganizarTemas.tsx'
 import { useAhora, useMedidor } from './useMedidor.ts'
 
 // Temas del curso: lo que se estudia (las fuentes y sus páginas van aparte). Lista corta y plegable;
-// "Organizar" muestra todos, con las flechas para ordenarlos y el borrado de temas vacíos.
+// "Organizar" muestra todos, para ordenarlos, renombrarlos o eliminarlos (ver OrganizarTemas.tsx).
 // La "ruta de nodos" con diseño propio se arma más adelante, cuando revisemos el diseño.
 
 const TEMAS_A_LA_VISTA = 8
@@ -41,7 +42,7 @@ export default function TemarioCurso({ curso }: { curso: Curso }) {
   if (!temas || !tarjetas) return null
   const porTema = new Map<string, Tarjeta[]>()
   for (const t of tarjetas) porTema.set(t.temaId, [...(porTema.get(t.temaId) ?? []), t])
-  const recortar = !todos && !organizando && temas.length > TEMAS_A_LA_VISTA
+  const recortar = !todos && temas.length > TEMAS_A_LA_VISTA
   const visibles = recortar ? temas.slice(0, TEMAS_A_LA_VISTA) : temas
 
   return (
@@ -54,8 +55,13 @@ export default function TemarioCurso({ curso }: { curso: Curso }) {
       {temas.length === 0 && (
         <div className="tarjeta vacia">Todavía no hay temas. Escribe el primero abajo (por ejemplo, “Límites”) o créalos con el índice por IA, dentro de una fuente.</div>
       )}
-      {organizando && <BorrarVacios curso={curso} />}
-      {visibles.length > 0 && (
+      {organizando && temas.length > 0 && (
+        <>
+          <BorrarVacios curso={curso} />
+          <OrganizarTemas temas={temas} preguntas={new Map([...porTema].map(([id, l]) => [id, l.length]))} />
+        </>
+      )}
+      {!organizando && visibles.length > 0 && (
         <ol className="tarjeta lista-temas">
           {visibles.map((tema, i) => {
             const suyas = porTema.get(tema.id) ?? []
@@ -72,12 +78,6 @@ export default function TemarioCurso({ curso }: { curso: Curso }) {
                     {a && <span className={`estado estado-${a.estado}`}>{NOMBRES_ESTADO[a.estado]}{a.porcentaje !== null && ` ${a.porcentaje}%`}</span>}
                   </span>
                 </Link>
-                {organizando && (
-                  <span className="fila-tema-mover">
-                    <button type="button" className="boton-icono" aria-label={`Subir ${tema.nombre}`} disabled={i === 0} onClick={() => moverTema(tema.id, -1)}>↑</button>
-                    <button type="button" className="boton-icono" aria-label={`Bajar ${tema.nombre}`} disabled={i === temas.length - 1} onClick={() => moverTema(tema.id, 1)}>↓</button>
-                  </span>
-                )}
               </li>
             )
           })}

@@ -1,6 +1,6 @@
 import { db, nuevoId } from './db.ts'
 import { crearTarjeta } from './repaso.ts'
-import type { Enfoque, Tarjeta, Tema, TipoActividad } from './tipos.ts'
+import type { Enfoque, Generacion, Intento, Tarjeta, Tema, TipoActividad } from './tipos.ts'
 
 // Temario manual (hito 4a): crear, renombrar, ordenar, unir, dividir y borrar temas,
 // y escribir preguntas a mano. Las preguntas guardan su memoria aunque cambien de tema.
@@ -38,17 +38,14 @@ export async function cambiarEnfoque(id: string, enfoque: Enfoque): Promise<void
   await db.temas.update(id, { enfoque })
 }
 
-// Sube (-1) o baja (+1) un tema un lugar.
-export async function moverTema(id: string, direccion: -1 | 1): Promise<void> {
+// Pone un tema en otra posición (0 = primero). Los demás conservan su orden.
+export async function moverTemaA(id: string, posicion: number): Promise<void> {
   await db.transaction('rw', db.temas, async () => {
     const tema = await db.temas.get(id)
     if (!tema) return
-    const temas = await temasDelCurso(tema.cursoId)
-    const i = temas.findIndex((t) => t.id === id)
-    const j = i + direccion
-    if (j < 0 || j >= temas.length) return
-    await db.temas.update(temas[i].id, { orden: j })
-    await db.temas.update(temas[j].id, { orden: i })
+    const otros = (await temasDelCurso(tema.cursoId)).filter((t) => t.id !== id)
+    otros.splice(Math.max(0, Math.min(posicion, otros.length)), 0, tema)
+    await Promise.all(otros.map((t, i) => (t.orden === i ? undefined : db.temas.update(t.id, { orden: i }))))
   })
 }
 
@@ -91,21 +88,59 @@ export async function dividirTema(id: string, tarjetaIds: string[], nombreNuevo:
   return nuevo
 }
 
+// Lo que se perdería al borrar un tema, para mostrarlo antes de confirmar.
+export type Perdidas = { aprobadas: number; porRevisar: number; repasos: number }
+
+export async function perdidasDelTema(id: string): Promise<Perdidas> {
+  const tarjetas = await db.tarjetas.where('temaId').equals(id).toArray()
+  const porRevisar = tarjetas.filter((t) => t.revision === 'pendiente').length
+  const repasos = await db.intentos.where('tarjetaId').anyOf(tarjetas.map((t) => t.id)).count()
+  return { aprobadas: tarjetas.length - porRevisar, porRevisar, repasos }
+}
+
+// Copia de todo lo borrado con un tema, para poder deshacerlo. "partes" dice en qué lugar de cada parte
+// estaba el tema (el primero es el principal).
+export type TemaBorrado = { tema: Tema; tarjetas: Tarjeta[]; intentos: Intento[]; generaciones: Generacion[]; partes: { id: string; lugar: number }[] }
+
 // Borra el tema con sus preguntas y su historial. Las fuentes no se borran: solo dejan de
-// estar asignadas a este tema.
-export async function borrarTema(id: string): Promise<void> {
-  await db.transaction('rw', [db.temas, db.tarjetas, db.intentos, db.partes, db.generaciones], async () => {
+// estar asignadas a este tema. Devuelve la copia de lo borrado.
+export async function borrarTema(id: string): Promise<TemaBorrado | undefined> {
+  return db.transaction('rw', [db.temas, db.tarjetas, db.intentos, db.partes, db.generaciones], async () => {
     const tema = await db.temas.get(id)
-    if (!tema) return
+    if (!tema) return undefined
+    const partes = (await db.partes.where('temaIds').equals(id).toArray()).map((p) => ({ id: p.id, lugar: p.temaIds.indexOf(id) }))
+    const generaciones = await db.generaciones.where('temaId').equals(id).toArray()
+    const tarjetas = await db.tarjetas.where('temaId').equals(id).toArray()
+    const intentos = await db.intentos.where('tarjetaId').anyOf(tarjetas.map((t) => t.id)).toArray()
     await db.partes.where('temaIds').equals(id).modify((p) => {
       p.temaIds = p.temaIds.filter((t) => t !== id)
     })
-    await db.generaciones.where('temaId').equals(id).delete()
-    const ids = await db.tarjetas.where('temaId').equals(id).primaryKeys()
-    await db.intentos.where('tarjetaId').anyOf(ids).delete()
-    await db.tarjetas.bulkDelete(ids)
+    await db.generaciones.bulkDelete(generaciones.map((g) => g.id))
+    await db.intentos.bulkDelete(intentos.map((i) => i.id))
+    await db.tarjetas.bulkDelete(tarjetas.map((t) => t.id))
     await db.temas.delete(id)
     await renumerar(tema.cursoId)
+    return { tema, tarjetas, intentos, generaciones, partes }
+  })
+}
+
+// Deshace el borrado: vuelve el tema a su lugar, con sus preguntas, su historial y sus páginas.
+export async function restaurarTema(copia: TemaBorrado): Promise<void> {
+  const { tema } = copia
+  await db.transaction('rw', [db.cursos, db.temas, db.tarjetas, db.intentos, db.partes, db.generaciones], async () => {
+    if (await db.temas.get(tema.id)) return // ya se restauró
+    if (!(await db.cursos.get(tema.cursoId))) throw new Error('El curso de este tema ya no existe.')
+    await db.temas.where('cursoId').equals(tema.cursoId).filter((t) => t.orden >= tema.orden).modify((t) => { t.orden += 1 })
+    await db.temas.add(tema)
+    await renumerar(tema.cursoId)
+    await db.tarjetas.bulkAdd(copia.tarjetas)
+    await db.intentos.bulkAdd(copia.intentos)
+    await db.generaciones.bulkAdd(copia.generaciones)
+    for (const { id, lugar } of copia.partes) {
+      await db.partes.where('id').equals(id).modify((p) => {
+        p.temaIds.splice(lugar, 0, tema.id)
+      })
+    }
   })
 }
 
