@@ -1,6 +1,6 @@
 # Plan de la versión 1: app personal de estudio
 
-Fecha: 27 de noviembre de 2026 · Actualizado: 10 de diciembre de 2026 · Estado: **hitos 5 y 5b publicados en GitHub (3 de diciembre de 2026).** Cambios de interfaz: **etapa 1 publicada y aprobada por Miky en el celular**; el menú y el arrastre de temas están hechos, sin publicar; falta la etapa 2. Del hito 5 falta probar Groq y Gemini con las claves de Miky. App en https://darkspartiing.github.io/app-estudio/.
+Fecha: 27 de noviembre de 2026 · Actualizado: 11 de diciembre de 2026 · Estado: **hitos 5 y 5b publicados en GitHub (3 de diciembre de 2026).** Cambios de interfaz: **etapa 1 publicada y aprobada por Miky en el celular**; el menú y el arrastre de temas también; **la etapa 2 (carpetas) está hecha, sin publicar.** Del hito 5 falta probar Groq y Gemini con las claves de Miky. App en https://darkspartiing.github.io/app-estudio/.
 
 ---
 
@@ -166,18 +166,20 @@ Miky probó la versión publicada con un PDF de 62 diapositivas y pidió separar
 - **Error corregido:** las diapositivas 1, 2 y 8 salían con "0 páginas" en la lista principal, porque la app sacaba la página de su carpeta pero dejaba la carpeta vacía. No se había perdido nada.
 - **Estilo:** colores, letra, espacios y esquinas son variables al comienzo de `src/index.css`; las piezas que se repiten están en `src/piezas/`.
 
-**"Organizar" los temas, hecho (sin publicar; falta probar los gestos en el celular).** Reemplaza las flechas ↑↓. Miky aceptó las 4 recomendaciones:
+**"Organizar" los temas, publicado y aprobado por Miky en el celular.** Reemplaza las flechas ↑↓. Miky aceptó las 4 recomendaciones:
 - Reordenar arrastrando desde ≡ (se guarda al soltar; la lista baja o sube sola cerca del borde).
 - Al mantener presionado un tema, o tocar ⋮, se abre un menú: Renombrar, Mover (al principio, al final o después de otro) y Eliminar. Funciona solo dentro de "Organizar".
 - Eliminar siempre pide confirmación y muestra cuántas preguntas (aprobadas y por revisar) y repasos se perderían. Después hay 10 segundos para "Deshacer", que devuelve el tema con sus preguntas, su historial, sus páginas y su lugar. Si se cierra la app antes, ya no se puede.
 - Mover es solo dentro del mismo curso, porque las fuentes pertenecen a cada curso.
 - Sin librerías nuevas.
 
-**Etapa 2, pendiente:**
-- Carpetas propias dentro de cada curso, de un solo nivel, con su nombre y cuántos archivos tienen.
-- Mover fuentes entre carpetas y subir directamente dentro de una.
-- Al borrar una carpeta, sus fuentes vuelven al curso; no se borran.
-- Las carpetas entran en el respaldo.
+**Etapa 2, hecha (11 de diciembre de 2026; sin publicar, falta probarla en el celular):**
+- Carpetas propias dentro de cada curso, de un solo nivel, arriba de las fuentes sueltas, con su nombre y cuántos archivos tienen. No se puede repetir un nombre dentro del mismo curso.
+- Al entrar a una carpeta se ve la misma lista, solo con lo suyo. Lo que se sube ahí queda dentro.
+- Mover: con "Mover…" se marcan varias fuentes y se elige a dónde van; también se puede cambiar la carpeta desde cada fuente. Solo dentro del mismo curso.
+- Al borrar una carpeta, sus fuentes vuelven al curso con sus páginas y sus temas. Si se borra mientras se sube algo, eso queda suelto en el curso.
+- Cada fuente guarda en qué carpeta está; si esa carpeta no existe, se muestra suelta: ninguna fuente puede quedar escondida.
+- Las carpetas entran en los dos respaldos (con y sin fuentes). Los respaldos anteriores se importan igual, sin carpetas.
 
 **Límite conocido:** en un PDF pequeño, la única forma de asignar páginas a un tema es el índice por IA (los capítulos a mano quedaron solo para libros grandes).
 

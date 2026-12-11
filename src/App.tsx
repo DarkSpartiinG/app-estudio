@@ -4,6 +4,7 @@ import Cursos from './pantallas/Cursos.tsx'
 import Curso from './pantallas/Curso.tsx'
 import FormularioCurso from './pantallas/FormularioCurso.tsx'
 import Tema from './pantallas/Tema.tsx'
+import CarpetaFuentes from './pantallas/CarpetaFuentes.tsx'
 import FuenteDetalle from './pantallas/FuenteDetalle.tsx'
 import Diapositivas from './pantallas/Diapositivas.tsx'
 import Capitulos from './pantallas/Capitulos.tsx'
@@ -44,6 +45,7 @@ export default function App() {
           <Route path="/cursos/:id" element={<Curso />} />
           <Route path="/cursos/:id/editar" element={<FormularioCurso />} />
           <Route path="/cursos/:id/temas/:temaId" element={<Tema />} />
+          <Route path="/cursos/:id/carpetas/:carpetaId" element={<CarpetaFuentes />} />
           <Route path="/cursos/:id/fuentes/:fuenteId" element={<FuenteDetalle />} />
           <Route path="/cursos/:id/fuentes/:fuenteId/paginas" element={<Diapositivas />} />
           <Route path="/cursos/:id/fuentes/:fuenteId/capitulos" element={<Capitulos />} />

@@ -106,7 +106,11 @@ export type Fuente = {
   creado: string
   resumen?: string // resumen del documento que hizo la IA al armar el índice (contexto para las preguntas)
   propuestaIndice?: PropuestaIndice
+  carpetaId?: string // sin carpeta: está suelta en el curso
 }
+
+// Carpeta de fuentes dentro de un curso (un solo nivel).
+export type Carpeta = { id: string; cursoId: string; nombre: string; creado: string }
 
 export type ArchivoFuente = { fuenteId: string; datos: Blob }
 

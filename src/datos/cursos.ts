@@ -25,12 +25,12 @@ export async function reactivarCurso(id: string): Promise<void> {
 }
 
 // Solo se borran cursos activos (por ejemplo, creados por error).
-// Se borran también sus temas, tarjetas, intentos y fuentes (con sus archivos y textos).
+// Se borran también sus temas, tarjetas, intentos, carpetas y fuentes (con sus archivos y textos).
 export async function borrarCurso(id: string): Promise<void> {
   const curso = await db.cursos.get(id)
   if (!curso) return
   if (curso.estado === 'mantenimiento') throw new Error('Los cursos en mantenimiento no se borran.')
-  await db.transaction('rw', [db.cursos, db.temas, db.tarjetas, db.intentos, db.fuentes, db.archivos, db.paginas, db.partes, db.generaciones], async () => {
+  await db.transaction('rw', [db.cursos, db.temas, db.tarjetas, db.intentos, db.carpetas, db.fuentes, db.archivos, db.paginas, db.partes, db.generaciones], async () => {
     const temas = await db.temas.where('cursoId').equals(id).primaryKeys()
     await db.generaciones.where('temaId').anyOf(temas).delete()
     const fuentes = await db.fuentes.where('cursoId').equals(id).primaryKeys()
@@ -38,6 +38,7 @@ export async function borrarCurso(id: string): Promise<void> {
     await db.archivos.bulkDelete(fuentes)
     await db.partes.where('cursoId').equals(id).delete()
     await db.fuentes.bulkDelete(fuentes)
+    await db.carpetas.where('cursoId').equals(id).delete()
     await db.temas.where('cursoId').equals(id).delete()
     await db.tarjetas.where('cursoId').equals(id).delete()
     await db.intentos.where('cursoId').equals(id).delete()

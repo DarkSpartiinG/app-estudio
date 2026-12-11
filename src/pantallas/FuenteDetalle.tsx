@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../datos/db.ts'
+import { carpetasDelCurso, moverFuentes } from '../datos/carpetas.ts'
 import { fechaLegible } from '../datos/fechas.ts'
 import { archivoDeFuente, borrarFuente, partesDeFuente, releerPdf, renombrarFuente, seEstaLeyendo } from '../datos/fuentes.ts'
 import { seUsaPorCapitulos } from '../datos/indice.ts'
 import { temasDelCurso } from '../datos/temario.ts'
-import { NOMBRES_ESTADO_FUENTE, type Fuente, type Parte, type Tema } from '../datos/tipos.ts'
+import { NOMBRES_ESTADO_FUENTE, type Carpeta, type Fuente, type Parte, type Tema } from '../datos/tipos.ts'
 import { leerPdfEnNavegador, tamanoLegible } from '../fuentes/navegador.ts'
-import { Rectangulito, Rejilla } from '../piezas/Piezas.tsx'
+import { Rectangulito, Rejilla, TituloEditable } from '../piezas/Piezas.tsx'
 import IndiceIA from './IndiceIA.tsx'
 import LeerImagenes from './LeerImagenes.tsx'
 import SelectorTema from './SelectorTema.tsx'
@@ -21,8 +22,8 @@ export default function FuenteDetalle() {
   const datos = useLiveQuery(async () => {
     const fuente = await db.fuentes.get(fuenteId ?? '')
     if (!fuente || fuente.cursoId !== id) return null
-    const [partes, temas, curso, porCapitulos] = await Promise.all([partesDeFuente(fuente.id), temasDelCurso(fuente.cursoId), db.cursos.get(fuente.cursoId), seUsaPorCapitulos(fuente)])
-    return { fuente, partes, temas, porCapitulos, cursoNombre: curso?.nombre ?? 'Curso' }
+    const [partes, temas, curso, porCapitulos, carpetas] = await Promise.all([partesDeFuente(fuente.id), temasDelCurso(fuente.cursoId), db.cursos.get(fuente.cursoId), seUsaPorCapitulos(fuente), carpetasDelCurso(fuente.cursoId)])
+    return { fuente, partes, temas, porCapitulos, carpetas, cursoNombre: curso?.nombre ?? 'Curso' }
   }, [id, fuenteId])
 
   if (datos === undefined) return null
@@ -37,18 +38,22 @@ export default function FuenteDetalle() {
   return <Detalle key={datos.fuente.id} {...datos} />
 }
 
-function Detalle({ fuente, partes, temas, porCapitulos, cursoNombre }: { fuente: Fuente; partes: Parte[]; temas: Tema[]; porCapitulos: boolean; cursoNombre: string }) {
+function Detalle({ fuente, partes, temas, porCapitulos, carpetas, cursoNombre }: { fuente: Fuente; partes: Parte[]; temas: Tema[]; porCapitulos: boolean; carpetas: Carpeta[]; cursoNombre: string }) {
   const capitulos = partes.filter((p) => p.padreId === null)
+  const carpeta = carpetas.find((c) => c.id === fuente.carpetaId)
+  // De dónde se vino: su carpeta o el curso.
+  const lugar = carpeta ? `/cursos/${fuente.cursoId}/carpetas/${carpeta.id}` : `/cursos/${fuente.cursoId}`
   const interrumpida = fuente.estado === 'procesando' && !seEstaLeyendo(fuente.id)
 
   return (
     <section className="pantalla">
-      <Link to={`/cursos/${fuente.cursoId}`} className="enlace-volver">← {cursoNombre}</Link>
-      <Renombrar fuente={fuente} />
+      <Link to={lugar} className="enlace-volver">← {carpeta?.nombre ?? cursoNombre}</Link>
+      <TituloEditable nombre={fuente.nombre} de="fuente" alGuardar={(nombre) => renombrarFuente(fuente.id, nombre)} />
       <p className="tenue sin-margen">
         {fuente.tipo === 'pdf' ? `PDF de ${fuente.paginas} páginas` : 'Foto'} · {tamanoLegible(fuente.bytes)} · Subida el {fechaLegible(fuente.creado)} ·{' '}
         {interrumpida ? 'La lectura se interrumpió' : NOMBRES_ESTADO_FUENTE[fuente.estado]}
       </p>
+      <ElegirCarpeta fuente={fuente} carpetas={carpetas} />
       {fuente.error && <p className="error">{fuente.error}</p>}
       {(fuente.estado === 'error' || interrumpida) && <Releer fuente={fuente} />}
 
@@ -83,43 +88,29 @@ function Detalle({ fuente, partes, temas, porCapitulos, cursoNombre }: { fuente:
       )}
 
       <h2>Borrar</h2>
-      <Borrar fuente={fuente} />
+      <Borrar fuente={fuente} volverA={lugar} />
     </section>
   )
 }
 
-// El nombre, con su botón para cambiarlo.
-function Renombrar({ fuente }: { fuente: Fuente }) {
-  const [editando, setEditando] = useState(false)
-  const [nombre, setNombre] = useState(fuente.nombre)
+// En qué carpeta está. Solo aparece si el curso tiene carpetas.
+function ElegirCarpeta({ fuente, carpetas }: { fuente: Fuente; carpetas: Carpeta[] }) {
   const [error, setError] = useState('')
-  if (!editando) {
-    return (
-      <div className="titulo-con-accion">
-        <h1 className="titulo-largo">{fuente.nombre}</h1>
-        <button type="button" className="boton-icono" aria-label="Renombrar fuente" onClick={() => { setNombre(fuente.nombre); setEditando(true) }}>✎</button>
-      </div>
-    )
-  }
+  if (carpetas.length === 0) return null
   return (
-    <form
-      className="fila-agregar"
-      onSubmit={async (ev) => {
-        ev.preventDefault()
-        try {
-          await renombrarFuente(fuente.id, nombre)
-          setError('')
-          setEditando(false)
-        } catch (e) {
-          setError(e instanceof Error ? e.message : 'No se pudo renombrar.')
-        }
-      }}
-    >
-      <input aria-label="Nombre de la fuente" value={nombre} onChange={(e) => setNombre(e.target.value)} autoFocus />
-      <button type="button" className="boton-secundario boton-corto" onClick={() => { setError(''); setEditando(false) }}>Cancelar</button>
-      <button type="submit" className="boton-secundario boton-corto">Guardar</button>
+    <>
+      <label className="ordenar">
+        <span className="tenue">Carpeta:</span>
+        <select
+          value={carpetas.some((c) => c.id === fuente.carpetaId) ? fuente.carpetaId : ''}
+          onChange={(e) => moverFuentes([fuente.id], e.target.value || null).then(() => setError(''), (x: Error) => setError(x.message))}
+        >
+          <option value="">Sin carpeta</option>
+          {carpetas.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+        </select>
+      </label>
       {error && <p className="error" role="alert">{error}</p>}
-    </form>
+    </>
   )
 }
 
@@ -168,7 +159,7 @@ function Releer({ fuente }: { fuente: Fuente }) {
   )
 }
 
-function Borrar({ fuente }: { fuente: Fuente }) {
+function Borrar({ fuente, volverA }: { fuente: Fuente; volverA: string }) {
   const navigate = useNavigate()
   const [abierto, setAbierto] = useState(false)
   if (!abierto) return <button type="button" className="boton-peligro-suave" onClick={() => setAbierto(true)}>Borrar esta fuente…</button>
@@ -184,7 +175,7 @@ function Borrar({ fuente }: { fuente: Fuente }) {
           className="boton-peligro"
           onClick={async () => {
             await borrarFuente(fuente.id)
-            navigate(`/cursos/${fuente.cursoId}`, { replace: true })
+            navigate(volverA, { replace: true })
           }}
         >
           Borrar para siempre

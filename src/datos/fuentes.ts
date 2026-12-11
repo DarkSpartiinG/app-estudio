@@ -48,8 +48,15 @@ async function leerYGuardar(fuente: Fuente, archivo: Blob, leer: LectorPdf, alAv
   }
 }
 
+// Guarda la fuente nueva en su carpeta. Si la carpeta se borró mientras tanto, queda suelta en el curso.
+// Se llama dentro de una transacción que incluya db.carpetas y db.fuentes.
+async function agregarFuente(fuente: Fuente, carpetaId?: string) {
+  const carpeta = carpetaId ? await db.carpetas.get(carpetaId) : undefined
+  await db.fuentes.add(carpeta?.cursoId === fuente.cursoId ? { ...fuente, carpetaId } : fuente)
+}
+
 // Guarda el PDF, lo lee en el dispositivo y lo divide en partes. Devuelve el id de la fuente.
-export async function subirPdf(cursoId: string, archivo: Blob, nombre: string, leer: LectorPdf, alAvanzar?: (h: number, t: number) => void, ahora = new Date()): Promise<string> {
+export async function subirPdf(cursoId: string, archivo: Blob, nombre: string, leer: LectorPdf, alAvanzar?: (h: number, t: number) => void, ahora = new Date(), carpetaId?: string): Promise<string> {
   const fuente: Fuente = {
     id: nuevoId(),
     cursoId,
@@ -61,8 +68,8 @@ export async function subirPdf(cursoId: string, archivo: Blob, nombre: string, l
     estado: 'procesando',
     creado: ahora.toISOString(),
   }
-  await db.transaction('rw', db.fuentes, db.archivos, async () => {
-    await db.fuentes.add(fuente)
+  await db.transaction('rw', db.carpetas, db.fuentes, db.archivos, async () => {
+    await agregarFuente(fuente, carpetaId)
     await db.archivos.add({ fuenteId: fuente.id, datos: archivo })
   })
   await leerYGuardar(fuente, archivo, leer, alAvanzar)
@@ -79,7 +86,7 @@ export async function releerPdf(fuenteId: string, leer: LectorPdf, alAvanzar?: (
 }
 
 // Guarda una foto (reducida) como una fuente de una sola "página".
-export async function subirImagen(cursoId: string, archivo: Blob, nombre: string, reducir: ReductorImagen, ahora = new Date()): Promise<string> {
+export async function subirImagen(cursoId: string, archivo: Blob, nombre: string, reducir: ReductorImagen, ahora = new Date(), carpetaId?: string): Promise<string> {
   const datos = await reducir(archivo)
   const fuente: Fuente = {
     id: nuevoId(),
@@ -93,8 +100,8 @@ export async function subirImagen(cursoId: string, archivo: Blob, nombre: string
     creado: ahora.toISOString(),
   }
   const titulo = sinExtension(nombre) || 'Foto'
-  await db.transaction('rw', db.fuentes, db.archivos, db.partes, async () => {
-    await db.fuentes.add(fuente)
+  await db.transaction('rw', [db.carpetas, db.fuentes, db.archivos, db.partes], async () => {
+    await agregarFuente(fuente, carpetaId)
     await db.archivos.add({ fuenteId: fuente.id, datos })
     await db.partes.add({ id: nuevoId(), fuenteId: fuente.id, cursoId, padreId: null, titulo, desde: 1, hasta: 1, orden: 0, sugerirTema: false, temaIds: [] })
   })

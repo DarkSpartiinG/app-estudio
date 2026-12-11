@@ -1,23 +1,30 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../datos/db.ts'
+import { carpetasDelCurso, crearCarpeta, moverFuentes, repartirFuentes } from '../datos/carpetas.ts'
 import { guardarOrdenFuentes, leerOrdenFuentes, ordenarFuentes, ORDENES_FUENTES, seEstaLeyendo, subirImagen, subirPdf, type OrdenFuentes } from '../datos/fuentes.ts'
-import { NOMBRES_ESTADO_FUENTE, type Curso, type Fuente } from '../datos/tipos.ts'
+import { NOMBRES_ESTADO_FUENTE, type Carpeta, type Curso, type Fuente } from '../datos/tipos.ts'
 import { leerPdfEnNavegador, reducirImagen, tamanoLegible } from '../fuentes/navegador.ts'
-import { Rectangulito, Rejilla } from '../piezas/Piezas.tsx'
+import { FilaNombre, Rectangulito, RectangulitoMarcable, Rejilla } from '../piezas/Piezas.tsx'
 import { useRecordado } from '../piezas/useRecordado.ts'
 
-// Fuentes del curso, como en un administrador de archivos: el botón de subir siempre arriba y cada
-// fuente como un rectangulito. Al tocarla se abre con sus datos y sus páginas.
+// Fuentes del curso, como en un administrador de archivos: el botón de subir siempre arriba, después
+// las carpetas y cada fuente suelta como un rectangulito. Con "carpeta", muestra solo lo de esa
+// carpeta y lo que se sube queda dentro de ella.
 
 const FUENTES_A_LA_VISTA = 6
+const SIN_CARPETA = 'sin-carpeta'
 
 type Progreso = { nombre: string; hechas: number; total: number }
 
-export default function FuentesCurso({ curso }: { curso: Curso }) {
+export default function FuentesCurso({ curso, carpeta }: { curso: Curso; carpeta?: Carpeta }) {
   const orden = useLiveQuery(leerOrdenFuentes)
   const sinOrdenar = useLiveQuery(() => db.fuentes.where('cursoId').equals(curso.id).toArray(), [curso.id])
-  const fuentes = sinOrdenar && orden ? ordenarFuentes(sinOrdenar, orden) : undefined
+  const carpetas = useLiveQuery(() => carpetasDelCurso(curso.id), [curso.id])
+  const reparto = sinOrdenar && carpetas ? repartirFuentes(sinOrdenar, carpetas) : undefined
+  const fuentes = reparto && orden ? ordenarFuentes(carpeta ? (reparto.porCarpeta.get(carpeta.id) ?? []) : reparto.sueltas, orden) : undefined
+  const [creando, setCreando] = useState(false)
+  const [moviendo, setMoviendo] = useState(false)
   const [todas, setTodas] = useRecordado(`fuentes-todas:${curso.id}`, false)
   const [progreso, setProgreso] = useState<Progreso>()
   const [aviso, setAviso] = useState<{ tipo: 'ok' | 'error'; texto: string }>()
@@ -27,7 +34,7 @@ export default function FuentesCurso({ curso }: { curso: Curso }) {
 
   useEffect(() => {
     navigator.storage?.estimate?.().then((e) => e.quota && setEspacio({ usado: e.usage ?? 0, libre: e.quota - (e.usage ?? 0) })).catch(() => {})
-  }, [fuentes?.length])
+  }, [sinOrdenar?.length])
 
   async function elegir(ev: ChangeEvent<HTMLInputElement>) {
     const archivos = [...(ev.target.files ?? [])]
@@ -47,13 +54,13 @@ export default function FuentesCurso({ curso }: { curso: Curso }) {
               ultimo = hechas
               setProgreso({ nombre: a.name, hechas, total })
             }
-          })
+          }, undefined, carpeta?.id)
           const f = await db.fuentes.get(id)
           if (f?.estado === 'error') errores.push(`${a.name}: ${f.error}`)
           else listos++
         } else if (a.type.startsWith('image/')) {
           setProgreso({ nombre: a.name, hechas: 0, total: 1 })
-          await subirImagen(curso.id, a, a.name, reducirImagen)
+          await subirImagen(curso.id, a, a.name, reducirImagen, undefined, carpeta?.id)
           listos++
         } else {
           errores.push(`${a.name}: solo se aceptan PDF y fotos.`)
@@ -67,12 +74,16 @@ export default function FuentesCurso({ curso }: { curso: Curso }) {
     else setAviso({ tipo: 'ok', texto: `Listo: ${listos} ${listos === 1 ? 'fuente guardada' : 'fuentes guardadas'}.` })
   }
 
-  if (!fuentes) return null
+  if (!fuentes || !reparto || !carpetas || !sinOrdenar) return null
+  const total = carpeta ? fuentes.length : sinOrdenar.length
+  const hayCarpetas = !carpeta && carpetas.length > 0
+  // Dentro de una carpeta se ven todas; en el curso, las primeras.
+  const visibles = carpeta || todas ? fuentes : fuentes.slice(0, FUENTES_A_LA_VISTA)
 
   return (
     <div className="pila">
       <div className="titulo-seccion">
-        <h2>Fuentes{fuentes.length > 0 && ` (${fuentes.length})`}</h2>
+        <h2>Fuentes{total > 0 && ` (${total})`}</h2>
         <button type="button" className="boton-secundario boton-corto" disabled={ocupado} onClick={() => entrada.current?.click()}>
           + Subir PDF o fotos
         </button>
@@ -89,6 +100,13 @@ export default function FuentesCurso({ curso }: { curso: Curso }) {
         </div>
       )}
       {aviso && <p className={aviso.tipo === 'ok' ? 'exito' : 'error'} role="status">{aviso.texto}</p>}
+      {!moviendo && (!carpeta || (fuentes.length > 0 && carpetas.length > 0)) && (
+        <div className="fila-botones">
+          {!carpeta && !creando && <button type="button" className="boton-secundario boton-corto" onClick={() => setCreando(true)}>+ Nueva carpeta</button>}
+          {fuentes.length > 0 && carpetas.length > 0 && <button type="button" className="boton-secundario boton-corto" onClick={() => setMoviendo(true)}>Mover…</button>}
+        </div>
+      )}
+      {creando && <FilaNombre etiqueta="Nombre de la carpeta" boton="Crear" alGuardar={(nombre) => crearCarpeta(curso.id, nombre)} alCerrar={() => setCreando(false)} />}
       {fuentes.length > 1 && (
         <label className="ordenar">
           <span className="tenue">Ordenar:</span>
@@ -97,25 +115,35 @@ export default function FuentesCurso({ curso }: { curso: Curso }) {
           </select>
         </label>
       )}
-      {fuentes.length === 0 && !ocupado && (
-        <div className="tarjeta vacia">Sube los PDF y fotos de este curso. Se guardan solo en este dispositivo.</div>
+      {total === 0 && !ocupado && (
+        <div className="tarjeta vacia">
+          {carpeta ? 'Esta carpeta está vacía. Sube algo aquí o, desde el curso, toca “Mover…”.' : 'Sube los PDF y fotos de este curso. Se guardan solo en este dispositivo.'}
+        </div>
       )}
-      {fuentes.length > 0 && (
+      {hayCarpetas && !moviendo && (
         <Rejilla>
-          {(todas ? fuentes : fuentes.slice(0, FUENTES_A_LA_VISTA)).map((f) => (
+          {carpetas.map((c) => (
+            <Rectangulito key={c.id} a={`/cursos/${curso.id}/carpetas/${c.id}`} icono="📁" titulo={c.nombre} detalle={cuantosArchivos(reparto.porCarpeta.get(c.id)?.length ?? 0)} />
+          ))}
+        </Rejilla>
+      )}
+      {moviendo && <MoverFuentes fuentes={fuentes} destinos={carpetas.filter((c) => c.id !== carpeta?.id)} dentro={!!carpeta} alTerminar={() => setMoviendo(false)} />}
+      {fuentes.length > 0 && !moviendo && (
+        <Rejilla>
+          {visibles.map((f) => (
             <Rectangulito
               key={f.id}
               a={`/cursos/${curso.id}/fuentes/${f.id}`}
               icono={f.tipo === 'pdf' ? '📄' : '🖼'}
               titulo={f.nombre}
-              detalle={f.tipo === 'pdf' ? (f.paginas === 1 ? '1 página' : `${f.paginas} páginas`) : 'Foto'}
+              detalle={detalleDe(f)}
               alerta={alertaDe(f)}
             />
           ))}
         </Rejilla>
       )}
-      {fuentes.length > FUENTES_A_LA_VISTA && (
-        <button type="button" className="boton-enlace" onClick={() => setTodas(!todas)}>{todas ? 'Ver menos' : `Ver las ${fuentes.length} fuentes`}</button>
+      {!carpeta && !moviendo && fuentes.length > FUENTES_A_LA_VISTA && (
+        <button type="button" className="boton-enlace" onClick={() => setTodas(!todas)}>{todas ? 'Ver menos' : `Ver las ${fuentes.length} fuentes${hayCarpetas ? ' sueltas' : ''}`}</button>
       )}
       {espacio && (
         <small className="tenue">
@@ -125,6 +153,61 @@ export default function FuentesCurso({ curso }: { curso: Curso }) {
     </div>
   )
 }
+
+// Marcar varias fuentes y elegir a dónde van.
+function MoverFuentes({ fuentes, destinos, dentro, alTerminar }: { fuentes: Fuente[]; destinos: Carpeta[]; dentro: boolean; alTerminar: () => void }) {
+  const [marcadas, setMarcadas] = useState<string[]>([])
+  const [destino, setDestino] = useState('')
+  const [error, setError] = useState('')
+  // Solo cuentan las que siguen en la lista.
+  const elegidas = fuentes.filter((f) => marcadas.includes(f.id)).map((f) => f.id)
+  return (
+    <>
+      <div className="tarjeta pila">
+        <strong>{elegidas.length === 0 ? 'Marca las fuentes que quieres mover' : elegidas.length === 1 ? '1 fuente marcada' : `${elegidas.length} fuentes marcadas`}</strong>
+        <select aria-label="Mover a" value={destino} onChange={(e) => setDestino(e.target.value)}>
+          <option value="">¿A dónde?</option>
+          {dentro && <option value={SIN_CARPETA}>Sin carpeta (al curso)</option>}
+          {destinos.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+        </select>
+        <div className="fila-botones">
+          <button type="button" className="boton-secundario" onClick={alTerminar}>Cancelar</button>
+          <button
+            type="button"
+            className="boton-secundario"
+            disabled={elegidas.length === 0 || destino === ''}
+            onClick={async () => {
+              try {
+                await moverFuentes(elegidas, destino === SIN_CARPETA ? null : destino)
+                alTerminar()
+              } catch (e) {
+                setError(e instanceof Error ? e.message : 'No se pudo mover.')
+              }
+            }}
+          >
+            Mover
+          </button>
+        </div>
+        {error && <p className="error" role="alert">{error}</p>}
+      </div>
+      <Rejilla>
+        {fuentes.map((f) => (
+          <RectangulitoMarcable
+            key={f.id}
+            titulo={f.nombre}
+            detalle={detalleDe(f)}
+            marcado={marcadas.includes(f.id)}
+            alMarcar={(si) => setMarcadas(si ? [...marcadas, f.id] : marcadas.filter((x) => x !== f.id))}
+          />
+        ))}
+      </Rejilla>
+    </>
+  )
+}
+
+const cuantosArchivos = (n: number) => (n === 0 ? 'Vacía' : n === 1 ? '1 archivo' : `${n} archivos`)
+
+const detalleDe = (f: Fuente) => (f.tipo === 'imagen' ? 'Foto' : f.paginas === 1 ? '1 página' : `${f.paginas} páginas`)
 
 // Solo si hay algo que atender; una fuente lista muestra sus páginas.
 function alertaDe(f: Fuente): string | undefined {

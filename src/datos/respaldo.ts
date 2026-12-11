@@ -132,6 +132,11 @@ export function leerRespaldo(texto: string): Respaldo {
       throw new ErrorRespaldo('El respaldo está dañado: hay un archivo de fuente incompleto.')
     }
   }
+  for (const c of (tablas.carpetas ?? []) as unknown[]) {
+    if (!esObjeto(c) || typeof c.id !== 'string' || typeof c.cursoId !== 'string' || typeof c.nombre !== 'string') {
+      throw new ErrorRespaldo('El respaldo está dañado: hay una carpeta incompleta.')
+    }
+  }
   for (const t of (tablas.temas ?? []) as unknown[]) {
     if (!esObjeto(t) || typeof t.id !== 'string' || typeof t.cursoId !== 'string' || typeof t.nombre !== 'string' || typeof t.orden !== 'number') {
       throw new ErrorRespaldo('El respaldo está dañado: hay un tema incompleto.')

@@ -2,6 +2,7 @@ import Dexie, { type EntityTable } from 'dexie'
 import type {
   Ajuste,
   ArchivoFuente,
+  Carpeta,
   ConfigProveedor,
   Consumo,
   Curso,
@@ -20,6 +21,7 @@ export const db = new Dexie('app-estudio') as Dexie & {
   cursos: EntityTable<Curso, 'id'>
   temas: EntityTable<Tema, 'id'>
   fuentes: EntityTable<Fuente, 'id'>
+  carpetas: EntityTable<Carpeta, 'id'>
   archivos: EntityTable<ArchivoFuente, 'fuenteId'>
   paginas: EntityTable<PaginaFuente, 'id'>
   partes: EntityTable<Parte, 'id'>
@@ -70,6 +72,11 @@ db.version(5).stores({
 db.version(6)
   .stores({ tarjetas: 'id, cursoId, temaId' })
   .upgrade((tx) => borrarPorRevisarViejas(tx.table('tarjetas'), tx.table('generaciones')))
+
+// Carpetas de fuentes. Solo agrega una tabla: las fuentes que ya había quedan sueltas en su curso.
+db.version(7).stores({
+  carpetas: 'id, cursoId',
+})
 
 export async function borrarPorRevisarViejas(tarjetas: EntityTable<Tarjeta, 'id'>, generaciones: EntityTable<Generacion, 'id'>): Promise<number> {
   const pendientes = await tarjetas.filter((t) => t.revision === 'pendiente').toArray()
